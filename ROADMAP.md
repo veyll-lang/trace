@@ -16,8 +16,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.1.0** | Completed | Core 6-crate workspace, `.vyltrace` v1.0.0 + `0.3`/`0.3.0` loader, BLAKE3 Merkle verifier, $O(1)$ bidirectional cursor, CLI, DAP, TUI, offline Web inspector |
 | **0.2.0** | Completed | Rich temporal query language, composite watch expressions, multi-timeline diffing, CI SARIF/JUnit exports |
 | **0.3.0** | Completed | Live non-blocking NDJSON streaming, ring-buffer retention, binary `.vyltrace.idx` checkpoint index, `.vyltrace.zst` bundles |
-| **0.4.0** | Next | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
-| **0.5.0** | Planned | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
+| **0.4.0** | Completed | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
+| **0.5.0** | Next | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
 | **0.6.0** | Planned | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
 | **0.7.0** | Planned | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
 | **0.8.0** | Planned | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
@@ -57,14 +57,14 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Checkpoint Index Format Spec:** Documented the frozen `VYLIDX01` `.vyltrace.idx` binary sidecar layout in [spec/VylTraceIndexSpec.md](spec/VylTraceIndexSpec.md)
 - [x] **Compressed Replay Bundles:** Transparent Zstandard-compressed `.vyltrace.zst` support (`veyl-trace compress`, `VylTrace::from_file`/`save_file`) preserving identical BLAKE3 Merkle roots
 
-### 0.4.0 — Full DAP Parity & Editor Ecosystem Integration
+### 0.4.0 — Full DAP Parity & Editor Ecosystem Integration (Completed)
 
-- [ ] **Complete DAP Request Surface:** `attach`, `restart`, `setDataBreakpoints` / `dataBreakpointInfo` (break on state variable mutation), `completions`, `loadedSources`, and `exceptionInfo` returning full constraint witness details
-- [ ] **Reverse Stepping Conformance:** Explicitly advertise, test, and document `supportsStepBack` (`reverseContinue`, `stepBack`) across editors so reversibility is a first-class UI action
-- [ ] **Temporal Watch Expressions in DAP:** Wire the `0.2.0` `eval_watch_expr` evaluator (`X(t - 1)`, `delta(Path)`) directly into editor Watch panes and hover evaluations
-- [ ] **Source-Span Mapping:** Map `(timeline_id, tick, branch_event)` frames directly to `.vyl` AST/HIR source file line and column spans when source files are present
-- [ ] **Logpoints & Hit Counts:** Non-stopping trace logpoints and hit-count conditions (`hitCount >= N`) in `trace-dap`
-- [ ] **Editor Presets:** Verified launch/attach templates and capability tests for VS Code (`veyll-lang/vscode`), Neovim (`nvim-dap`), and Prism (`veyll-lang/prism`)
+- [x] **Complete DAP Request Surface:** `attach`, `restart`, `pause`, `setDataBreakpoints` / `dataBreakpointInfo` (break on state variable mutation), `completions`, `loadedSources`, and `exceptionInfo` returning full constraint witness details
+- [x] **Reverse Stepping Conformance:** Advertised and conformance-tested `supportsStepBack` (`reverseContinue`, `stepBack`) end-to-end
+- [x] **Temporal Watch Expressions in DAP:** Wired the `0.2.0` `eval_watch_expr` evaluator (`X(t - 1)`, `delta(Path)`) directly into DAP `evaluate` and logpoint `{expr}` interpolation
+- [x] **Source-Span Mapping:** `VylSourceIndex` maps `(timeline_id, tick, branch_event)` frames directly to `.vyl` source file line and column spans when source files are present
+- [x] **Logpoints & Hit Counts:** Non-stopping trace logpoints (`output` console events) and hit-count conditions (`hitCondition >= N`) in `trace-dap`
+- [x] **Editor Presets:** Launch/attach presets and capability manifest in [editors/](editors/README.md) for VS Code (`veyll-lang/vscode`), Neovim (`nvim-dap`), and Prism (`veyll-lang/prism`)
 
 ### 0.5.0 — Advanced TUI Workbench (`trace-tui`)
 
