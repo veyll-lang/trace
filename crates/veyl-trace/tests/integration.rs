@@ -257,3 +257,55 @@ fn test_cli_patch_batch_strict_diff_filters_and_markdown_determinism() {
     assert!(md_str.contains("# Veyll Trace Summary"));
     assert!(md_str.contains("✕ Pruned"));
 }
+
+#[test]
+fn test_cli_v030_compress_zst_and_indexed_seek() {
+    let zst_path = std::env::temp_dir().join("veyl_trace_cli_test.vyltrace.zst");
+    let comp = Command::new(bin_path())
+        .args(["compress", "-o"])
+        .arg(&zst_path)
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(comp.status.success());
+
+    let ver_zst = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(&zst_path)
+        .output()
+        .unwrap();
+    assert!(ver_zst.status.success());
+    let vz: Value = serde_json::from_slice(&ver_zst.stdout).unwrap();
+    assert_eq!(vz["valid"], json!(true));
+    let _ = std::fs::remove_file(&zst_path);
+
+    let idx_path = std::env::temp_dir().join("veyl_trace_cli_test.vyltrace.idx");
+    let idx_out = Command::new(bin_path())
+        .args(["index", "--json", "-o"])
+        .arg(&idx_path)
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(idx_out.status.success());
+    let iv: Value = serde_json::from_slice(&idx_out.stdout).unwrap();
+    assert!(iv["ticks"].as_u64().unwrap() > 0);
+
+    let insp = Command::new(bin_path())
+        .args([
+            "inspect",
+            "--indexed",
+            "--timeline",
+            "9",
+            "--tick",
+            "1",
+            "--json",
+        ])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(insp.status.success());
+    let insp_v: Value = serde_json::from_slice(&insp.stdout).unwrap();
+    assert_eq!(insp_v["indexed"], json!(true));
+    assert_eq!(insp_v["active_tick"], json!(1));
+    let _ = std::fs::remove_file(&idx_path);
+}

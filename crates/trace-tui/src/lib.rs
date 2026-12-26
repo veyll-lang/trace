@@ -17,7 +17,12 @@ use trace_engine::TraceSession;
 
 /// Launch the interactive Ratatui temporal debugger on a `.vyltrace` or `.vyl` file.
 pub fn run_tui(path: &Path) -> Result<()> {
-    let session = TraceSession::open_file(path)?;
+    run_tui_with_retention(path, None)
+}
+
+/// Launch the interactive Ratatui temporal debugger with an optional `--max-ticks` ring-buffer limit.
+pub fn run_tui_with_retention(path: &Path, max_ticks: Option<usize>) -> Result<()> {
+    let session = TraceSession::open_file_with_retention(path, max_ticks)?;
     let mut app = TuiApp::new(session);
 
     enable_raw_mode()?;

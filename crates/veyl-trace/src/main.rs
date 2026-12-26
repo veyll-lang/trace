@@ -8,7 +8,8 @@ use std::process::ExitCode;
 use trace_core::{
     diff_timelines, diff_traces_with_options, execute_query, export_trace, query_to_junit,
     query_to_sarif, verification_to_junit, verification_to_sarif, verify_trace,
-    verify_trace_strict, DiffOptions, ExportFormat, ReportFormat, VylTrace,
+    verify_trace_strict, DiffOptions, ExportFormat, IndexedTraceReader, ReportFormat, TraceIndex,
+    VylTrace,
 };
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
@@ -53,6 +54,12 @@ enum Commands {
         tick: Option<i64>,
         #[arg(long)]
         json: bool,
+        /// Use `.vyltrace.idx` checkpoint index for O(log T) lazy tick lookup.
+        #[arg(long)]
+        indexed: bool,
+        /// Bound per-timeline tick retention for large/live traces.
+        #[arg(long)]
+        max_ticks: Option<usize>,
         file: PathBuf,
     },
     /// Verify schema_version, canonical floats, and BLAKE3 Merkle roots.
@@ -101,7 +108,12 @@ enum Commands {
         file: PathBuf,
     },
     /// Launch the interactive Ratatui temporal debugger.
-    Tui { file: PathBuf },
+    Tui {
+        /// Bound per-timeline tick retention for large/live traces.
+        #[arg(long)]
+        max_ticks: Option<usize>,
+        file: PathBuf,
+    },
     /// Launch the offline local web inspector (`127.0.0.1:<port>`).
     Serve {
         #[arg(long, default_value_t = 7410)]
@@ -124,6 +136,22 @@ enum Commands {
         format: CliExportFormat,
         #[arg(short, long)]
         out: Option<PathBuf>,
+        file: PathBuf,
+    },
+    /// Build a `.vyltrace.idx` binary checkpoint sidecar index for O(log T) seeking.
+    Index {
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+        file: PathBuf,
+    },
+    /// Compress a `.vyltrace` bundle to `.vyltrace.zst` using Zstandard.
+    Compress {
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        #[arg(long, default_value_t = 3)]
+        level: i32,
         file: PathBuf,
     },
 }
@@ -166,9 +194,43 @@ fn run() -> Result<ExitCode> {
             timeline,
             tick,
             json,
+            indexed,
+            max_ticks,
             file,
         } => {
-            let mut session = TraceSession::open_file(&file)?;
+            if indexed {
+                let idx_path = PathBuf::from(format!("{}.idx", file.display()));
+                let mut reader = IndexedTraceReader::open_or_build(&file, Some(&idx_path))?;
+                let tl_id = timeline
+                    .or_else(|| reader.timeline_ids().first().copied())
+                    .context("No timelines in index")?;
+                let t = tick.unwrap_or(0);
+                let snap = reader.get_tick(tl_id, t)?;
+                if json {
+                    let payload = serde_json::json!({
+                        "indexed": true,
+                        "active_timeline": tl_id,
+                        "active_tick": t,
+                        "total_indexed_ticks": reader.total_ticks(),
+                        "timelines": reader.timeline_ids(),
+                        "snapshot": snap,
+                    });
+                    println!("{}", serde_json::to_string_pretty(&payload)?);
+                } else {
+                    println!(
+                        "VEYLL TRACE (indexed) · {} · {} ticks indexed",
+                        file.display(),
+                        reader.total_ticks()
+                    );
+                    println!("Snapshot #{tl_id:02} @ t={t}  root={}", snap.root_hash);
+                    for (k, val) in &snap.values {
+                        println!("  {k} = {val}");
+                    }
+                }
+                return Ok(ExitCode::SUCCESS);
+            }
+
+            let mut session = TraceSession::open_file_with_retention(&file, max_ticks)?;
             if let Some(tl) = timeline {
                 session.cursor_mut().switch_timeline(tl)?;
             }
@@ -426,8 +488,8 @@ fn run() -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Tui { file } => {
-            trace_tui::run_tui(&file)?;
+        Commands::Tui { max_ticks, file } => {
+            trace_tui::run_tui_with_retention(&file, max_ticks)?;
             Ok(ExitCode::SUCCESS)
         }
         Commands::Serve { port, open, file } => {
@@ -464,6 +526,42 @@ fn run() -> Result<ExitCode> {
             } else {
                 print!("{rendered}");
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Index { out, json, file } => {
+            let idx_path = out.unwrap_or_else(|| PathBuf::from(format!("{}.idx", file.display())));
+            let index = TraceIndex::build_from_file(&file)?;
+            index.write_to_file(&idx_path)?;
+            if json {
+                let payload = serde_json::json!({
+                    "index_file": idx_path.display().to_string(),
+                    "version": index.header.version,
+                    "timelines": index.header.timeline_count,
+                    "ticks": index.header.tick_count,
+                    "source_size": index.header.source_size,
+                });
+                println!("{}", serde_json::to_string_pretty(&payload)?);
+            } else {
+                println!(
+                    "● Indexed {} ({} timelines, {} ticks) -> {}",
+                    file.display(),
+                    index.header.timeline_count,
+                    index.header.tick_count,
+                    idx_path.display()
+                );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Compress { out, level, file } => {
+            let out_path = out.unwrap_or_else(|| PathBuf::from(format!("{}.zst", file.display())));
+            let trace = VylTrace::from_file(&file)?;
+            trace.save_file(&out_path, level)?;
+            println!(
+                "● Compressed {} -> {} (level {})",
+                file.display(),
+                out_path.display(),
+                level
+            );
             Ok(ExitCode::SUCCESS)
         }
     }
