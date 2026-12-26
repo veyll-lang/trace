@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: Veyll Trace Discussions
-    url: https://github.com/veyll-lang/trace/discussions
-    about: Ask questions about .vyltrace bundles, DAP integration, or temporal queries.
-  - name: Security Vulnerability Disclosure
-    url: https://github.com/veyll-lang/trace/security/advisories/new
-    about: Report a security vulnerability privately rather than opening a public issue.
