@@ -584,8 +584,8 @@ fn run() -> Result<ExitCode> {
                 ReportFormat::Text => {
                     println!("Query `{}`: {} hit(s)", res.query, res.count);
                     if !res.hits.is_empty() {
-                        println!("  {:<2} {:<8} {:<5} {}", "St", "Timeline", "Tick", "State");
-                        println!("  {:<2} {:<8} {:<5} {}", "--", "--------", "----", "-----");
+                        println!("  {:<2} {:<8} {:<5} State", "St", "Timeline", "Tick");
+                        println!("  {:<2} {:<8} {:<5} -----", "--", "--------", "----");
                         for h in &res.hits {
                             println!(
                                 "  {:<2} #{:<7} t={:<3} {}",
@@ -811,8 +811,8 @@ fn run() -> Result<ExitCode> {
                         .unwrap_or(10)
                         .max(10);
                     println!(
-                        "  {:<file_w$}  {:<8}  {:<8}  {:<5}  {}",
-                        "File", "Status", "Timeline", "Tick", "Key"
+                        "  {:<file_w$}  {:<8}  {:<8}  {:<5}  Key",
+                        "File", "Status", "Timeline", "Tick"
                     );
                     for r in &batch.results {
                         let fname = r.file.as_deref().unwrap_or("<unknown>");
@@ -917,11 +917,7 @@ fn run() -> Result<ExitCode> {
             } else {
                 print!("{}", String::from_utf8_lossy(&buf));
             }
-            Ok(if buf.is_empty() {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::SUCCESS
-            })
+            Ok(ExitCode::SUCCESS)
         }
     }
 }
