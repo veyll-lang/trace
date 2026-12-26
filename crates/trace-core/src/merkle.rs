@@ -411,6 +411,28 @@ pub struct VerificationReport {
     pub mismatches: Vec<IntegrityMismatch>,
 }
 
+impl VerificationReport {
+    /// Format a concise single-line summary with WCAG geometric markers (`●` / `✕`).
+    pub fn summary_line(&self) -> String {
+        if self.valid {
+            format!(
+                "● VERIFIED ({}/{} ticks, schema v{}, {})",
+                self.verified_ticks,
+                self.total_ticks,
+                self.schema_version,
+                self.canonical_float_mode
+            )
+        } else {
+            format!(
+                "✕ TAMPERED ({} mismatch(es), {}/{} ticks verified)",
+                self.mismatches.len(),
+                self.verified_ticks,
+                self.total_ticks
+            )
+        }
+    }
+}
+
 /// Recompute every tick's BLAKE3 Merkle root and verify `final_hash` and metadata.
 pub fn verify_trace(trace: &VylTrace) -> VerificationReport {
     verify_trace_inner(trace, false)

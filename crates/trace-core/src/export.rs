@@ -12,6 +12,7 @@ pub enum ExportFormat {
     Ndjson,
     Csv,
     Markdown,
+    JsonDiff,
 }
 
 /// Export a `VylTrace` deterministically in the requested format.
@@ -22,6 +23,7 @@ pub fn export_trace(trace: &VylTrace, format: ExportFormat) -> String {
         ExportFormat::Ndjson => export_ndjson(trace),
         ExportFormat::Csv => export_csv(trace),
         ExportFormat::Markdown => export_markdown(trace),
+        ExportFormat::JsonDiff => export_json_diff(trace),
     }
 }
 
@@ -280,4 +282,25 @@ fn export_markdown(trace: &VylTrace) -> String {
         );
     }
     out
+}
+
+fn export_json_diff(trace: &VylTrace) -> String {
+    let mut lines = Vec::new();
+    for tl in &trace.timelines {
+        for idx in 1..tl.ticks.len() {
+            let prev = &tl.ticks[idx - 1];
+            let curr = &tl.ticks[idx];
+            let deltas = compute_deltas(&prev.values, &curr.values);
+            if let Ok(line) = serde_json::to_string(&serde_json::json!({
+                "timeline_id": tl.id,
+                "from_tick": prev.tick,
+                "to_tick": curr.tick,
+                "root_hash": curr.root_hash,
+                "deltas": deltas,
+            })) {
+                lines.push(line);
+            }
+        }
+    }
+    lines.join("\n")
 }

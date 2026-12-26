@@ -175,6 +175,7 @@ enum CliExportFormat {
     Ndjson,
     Csv,
     Markdown,
+    JsonDiff,
 }
 
 impl From<CliExportFormat> for ExportFormat {
@@ -185,6 +186,7 @@ impl From<CliExportFormat> for ExportFormat {
             CliExportFormat::Ndjson => ExportFormat::Ndjson,
             CliExportFormat::Csv => ExportFormat::Csv,
             CliExportFormat::Markdown => ExportFormat::Markdown,
+            CliExportFormat::JsonDiff => ExportFormat::JsonDiff,
         }
     }
 }

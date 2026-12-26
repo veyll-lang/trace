@@ -627,4 +627,15 @@ mod tests {
         let q = execute_query(&trace, "where not_empty(Balance) AND is_final").unwrap();
         assert_eq!(q.count, trace.timelines.len());
     }
+
+    #[test]
+    fn test_v052_json_diff_export_and_summary_line() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let rep = verify_trace(&trace);
+        assert!(rep.summary_line().starts_with("● VERIFIED"));
+
+        let jdiff = export_trace(&trace, ExportFormat::JsonDiff);
+        assert!(jdiff.contains("\"from_tick\":0"));
+        assert!(jdiff.contains("\"to_tick\":1"));
+    }
 }
