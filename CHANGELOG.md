@@ -5,6 +5,14 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-26
+
+### Added
+- `trace-dap` & `trace-web`: Enforced `MAX_DAP_CONTENT_LENGTH` (16 MiB) / `MAX_DAP_HEADER_LINES` (64), HTTP URL/path-traversal guards (`414`/`400`), and strict CSP/security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- `trace-web` & Docs: Added ARIA landmarks/labels (`role="tablist"`, `role="tab"`, `aria-live="polite"`) and published [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) and [docs/WCAG_AUDIT.md](docs/WCAG_AUDIT.md).
+- `veyl-trace`: Added `completions <bash|zsh|fish|powershell|elvish>` and `manpage` subcommands, plus `NO_COLOR=1` WCAG verification tests.
+- CI/Release: Added `.github/workflows/release.yml` generating release binaries, shell completions, `veyl-trace.1`, `sbom.cdx.json`, and `SHA256SUMS`.
+
 ## [0.8.4] - 2026-12-26
 
 ### Added

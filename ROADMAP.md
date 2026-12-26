@@ -21,8 +21,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.6.0** | Completed | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
 | **0.7.0** | Completed | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
 | **0.8.0** | Completed | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
-| **0.9.0** | Next | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
-| **1.0.0** | Planned | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
+| **0.9.0** | Completed | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
+| **1.0.0** | Next | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
 
 ---
 
@@ -100,12 +100,12 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Cross-Platform Determinism Test Matrix:** CI job verifying identical BLAKE3 Merkle roots and `.vyltrace` hashes across `x86_64` Linux, `aarch64` macOS, and Windows
 - [x] **Performance & Fuzzing Gates:** `criterion` benchmarks enforcing $O(1)$ cursor step latency and `cargo-fuzz` targets for `.vyltrace` JSON, temporal query parser, NDJSON ingestor, and DAP framing
 
-### 0.9.0 — Release Candidate, Security & WCAG 2.1 AA Audits
+### 0.9.0 — Release Candidate, Security & WCAG 2.1 AA Audits (Completed)
 
-- [ ] **Security Audit:** External/internal audit of `trace-dap` framing, `trace-web` HTTP request handling, and untrusted `.vyltrace` / NDJSON input parsing
-- [ ] **WCAG 2.1 AA & No-Color Audit:** Verify all CLI, TUI, and Web views pair colour with geometric markers (`●`, `▲`, `✕`), support full keyboard navigation, honour `prefers-reduced-motion: reduce`, and pass `NO_COLOR=1` / screen-reader-friendly plain output checks
-- [ ] **SBOM & Checksum Manifest:** Publish `SHA256SUMS` and a CycloneDX/SPDX SBOM alongside all signed Tier-1 release artifacts
-- [ ] **Release Engineering:** Signed Tier-1 binaries (`x86_64`/`aarch64` Linux, macOS, Windows) for `veyl-trace` and `veyl-trace-dap`, shell completions (`bash`, `zsh`, `fish`, `powershell`), and generated man pages
+- [x] **Security Audit:** External/internal audit of `trace-dap` framing, `trace-web` HTTP request handling, and untrusted `.vyltrace` / NDJSON input parsing
+- [x] **WCAG 2.1 AA & No-Color Audit:** Verify all CLI, TUI, and Web views pair colour with geometric markers (`●`, `▲`, `✕`), support full keyboard navigation, honour `prefers-reduced-motion: reduce`, and pass `NO_COLOR=1` / screen-reader-friendly plain output checks
+- [x] **SBOM & Checksum Manifest:** Publish `SHA256SUMS` and a CycloneDX/SPDX SBOM alongside all signed Tier-1 release artifacts
+- [x] **Release Engineering:** Signed Tier-1 binaries (`x86_64`/`aarch64` Linux, macOS, Windows) for `veyl-trace` and `veyl-trace-dap`, shell completions (`bash`, `zsh`, `fish`, `powershell`), and generated man pages
 
 ### 1.0.0 — General Availability & Stability Guarantee
 

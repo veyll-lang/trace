@@ -75,7 +75,13 @@ veyl-trace index fixtures/ledger.vyltrace
 veyl-trace inspect --indexed --timeline 9 --tick 1 fixtures/ledger.vyltrace
 veyl-trace compress fixtures/ledger.vyltrace
 veyl-trace verify fixtures/ledger.vyltrace.zst
+
+# Generate shell completions and Troff man page
+veyl-trace completions bash > veyl-trace.bash
+veyl-trace manpage -o veyl-trace.1
 ```
+
+See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) and [docs/WCAG_AUDIT.md](docs/WCAG_AUDIT.md) for security and WCAG 2.1 AA audit details.
 
 ---
 
