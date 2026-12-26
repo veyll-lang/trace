@@ -1,5 +1,5 @@
 use anyhow::{bail, Context, Result};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::collections::BTreeSet;
 use std::io::{BufReader, BufWriter};
 use std::net::TcpListener;
@@ -219,6 +219,16 @@ enum Commands {
         #[arg(long)]
         json: bool,
         file: PathBuf,
+    },
+    /// Generate shell completion scripts (`bash`, `zsh`, `fish`, `powershell`, `elvish`).
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
+    /// Generate a Troff man page (`veyl-trace.1`).
+    Manpage {
+        #[arg(short, long)]
+        out: Option<PathBuf>,
     },
 }
 
@@ -839,6 +849,24 @@ fn run() -> Result<ExitCode> {
             } else {
                 ExitCode::FAILURE
             })
+        }
+        Commands::Completions { shell } => {
+            let mut cmd = Cli::command();
+            clap_complete::generate(shell, &mut cmd, "veyl-trace", &mut std::io::stdout());
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Manpage { out } => {
+            let cmd = Cli::command();
+            let man = clap_mangen::Man::new(cmd);
+            let mut buf = Vec::new();
+            man.render(&mut buf)?;
+            if let Some(out_path) = out {
+                std::fs::write(&out_path, &buf)?;
+                println!("● Wrote man page to {}", out_path.display());
+            } else {
+                print!("{}", String::from_utf8_lossy(&buf));
+            }
+            Ok(ExitCode::SUCCESS)
         }
     }
 }

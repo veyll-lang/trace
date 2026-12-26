@@ -668,3 +668,32 @@ fn test_cli_v084_parallel_consensus_and_audit_proof_flow() {
 
     let _ = std::fs::remove_file(&receipt_path);
 }
+
+#[test]
+fn test_cli_v090_completions_manpage_and_no_color_wcag() {
+    for shell in ["bash", "zsh", "fish", "powershell"] {
+        let comp = Command::new(bin_path())
+            .args(["completions", shell])
+            .output()
+            .unwrap();
+        assert!(comp.status.success(), "completions failed for {shell}");
+        let script = String::from_utf8_lossy(&comp.stdout);
+        assert!(script.contains("veyl-trace"));
+    }
+
+    let man = Command::new(bin_path()).args(["manpage"]).output().unwrap();
+    assert!(man.status.success());
+    let troff = String::from_utf8_lossy(&man.stdout);
+    assert!(troff.contains(".TH veyl-trace"));
+
+    let verify_nc = Command::new(bin_path())
+        .env("NO_COLOR", "1")
+        .args(["verify"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(verify_nc.status.success());
+    let out_str = String::from_utf8_lossy(&verify_nc.stdout);
+    assert!(!out_str.contains("\x1b["));
+    assert!(out_str.contains('●'));
+}
