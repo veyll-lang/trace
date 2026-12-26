@@ -45,9 +45,7 @@
       --state-info: #2563EB;
     }
     * { box-sizing: border-box; }
-    html, body {
-      height: 100%;
-    }
+    html, body { height: 100%; }
     body {
       margin: 0;
       height: 100vh;
@@ -60,9 +58,7 @@
       font-variant-numeric: tabular-nums;
       line-height: 1.45;
     }
-    header, .telemetry-strip, .subbar {
-      flex-shrink: 0;
-    }
+    header, .telemetry-strip, .subbar { flex-shrink: 0; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
@@ -126,7 +122,7 @@
       color: var(--brand-accent);
       background: var(--bg-elevated);
     }
-    input[type="text"], input:not([type]) { cursor: text; min-width: 170px; }
+    input[type="text"], input:not([type]) { cursor: text; min-width: 150px; }
 
     .telemetry-strip {
       display: grid;
@@ -176,7 +172,7 @@
       min-height: 0;
       overflow: hidden;
       display: grid;
-      grid-template-columns: 230px minmax(0, 1fr) 390px;
+      grid-template-columns: 230px minmax(0, 1fr) 400px;
     }
     @media (max-width: 1180px) {
       html, body { height: auto; overflow-y: auto; }
@@ -228,67 +224,7 @@
     .heatmap-wrap::-webkit-scrollbar-thumb:hover {
       background: var(--brand-accent);
     }
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(110px, 1fr));
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .kpi-card {
-      padding: 7px 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-    }
-    .kpi-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-val { font-size: 13px; font-weight: 600; margin-top: 2px; }
-    .diff-before {
-      display: inline-block;
-      padding: 1px 6px;
-      background: rgba(244, 91, 105, 0.14);
-      border: 1px solid rgba(244, 91, 105, 0.35);
-      color: var(--state-error);
-    }
-    .diff-after {
-      display: inline-block;
-      padding: 1px 6px;
-      background: rgba(52, 211, 153, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: var(--state-success);
-    }
-    .arm-pill {
-      display: inline-block;
-      padding: 1px 6px;
-      font-size: 10px;
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-elevated);
-    }
-    .arm-pill.commit { border-color: var(--state-success); color: var(--state-success); }
-    .arm-pill.pruned { border-color: var(--state-error); color: var(--state-error); }
-    .arm-pill.revert { border-color: var(--text-secondary); color: var(--text-secondary); }
-    .witness-card {
-      margin-top: 8px;
-      padding: 10px 12px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-    .sim-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .sim-chip {
-      padding: 3px 7px;
-      font-size: 11px;
-      font-family: var(--font-mono);
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-secondary);
-    }
-    .sim-chip.ok { border-color: var(--state-success); color: var(--state-success); }
-    .sim-chip.bad { border-color: var(--state-error); color: var(--state-error); }
+
     .rail-item {
       display: flex;
       flex-direction: column;
@@ -368,7 +304,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
     }
-    input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--brand-accent); }
+    input[type="range"] { flex: 1; min-width: 110px; accent-color: var(--brand-accent); }
 
     #view-dag {
       flex: 1 1 0;
@@ -395,6 +331,16 @@
       user-select: none;
     }
     svg#dagSvg.dragging { cursor: grabbing; }
+    .dag-minimap {
+      position: absolute;
+      right: 10px;
+      bottom: 36px;
+      width: 136px;
+      height: 76px;
+      background: rgba(10, 12, 16, 0.88);
+      border: 1px solid var(--border-hairline);
+      pointer-events: none;
+    }
     .dag-tooltip {
       position: absolute;
       pointer-events: none;
@@ -430,7 +376,7 @@
       text-align: left;
       padding: 6px 8px;
       border-bottom: 1px solid var(--border-hairline);
-      vertical-align: top;
+      vertical-align: middle;
     }
     th { color: var(--brand-accent); font-weight: 500; font-size: 11px; }
     tbody tr.clickable-row { cursor: pointer; }
@@ -457,6 +403,63 @@
     .callout.pruned { border-color: var(--state-error); color: var(--state-error); }
     .callout.ok { border-color: var(--state-success); color: var(--state-success); }
 
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kpi-card {
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+    }
+    .kpi-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 13px; font-weight: 600; margin-top: 2px; }
+    .diff-before {
+      display: inline-block;
+      padding: 1px 6px;
+      background: rgba(244, 91, 105, 0.14);
+      border: 1px solid rgba(244, 91, 105, 0.35);
+      color: var(--state-error);
+    }
+    .diff-after {
+      display: inline-block;
+      padding: 1px 6px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--state-success);
+    }
+    .arm-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+    }
+    .arm-pill.commit { border-color: var(--state-success); color: var(--state-success); }
+    .arm-pill.pruned { border-color: var(--state-error); color: var(--state-error); }
+    .arm-pill.revert { border-color: var(--text-secondary); color: var(--text-secondary); }
+    .witness-card, .watch-box, .proof-box, .query-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .sim-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sim-chip {
+      padding: 3px 7px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+    }
+    .sim-chip.ok { border-color: var(--state-success); color: var(--state-success); }
+    .sim-chip.bad { border-color: var(--state-error); color: var(--state-error); }
+
     .heatmap-wrap {
       overflow-x: auto;
       background: var(--bg-secondary);
@@ -471,7 +474,7 @@
       font-family: var(--font-mono);
       font-size: 11px;
     }
-    .hm-label { width: 88px; flex-shrink: 0; color: var(--text-secondary); }
+    .hm-label { width: 96px; flex-shrink: 0; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
     .hm-cell {
       min-width: 48px;
       padding: 4px 6px;
@@ -482,23 +485,51 @@
       font-size: 11px;
     }
     .hm-cell.active { outline: 2px solid var(--brand-accent); }
+    .hm-scale { display: flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11px; }
+    .hm-swatch { width: 14px; height: 12px; border: 1px solid var(--border-hairline); display: inline-block; }
 
-    .proof-box, .query-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-    .proof-step, .query-hit {
+    .proof-step, .query-hit, .watch-row {
       padding: 4px 0;
       border-bottom: 1px dashed var(--border-hairline);
       color: var(--text-secondary);
       word-break: break-all;
     }
+    .watch-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .query-hit { cursor: pointer; }
     .query-hit:hover { color: var(--brand-accent); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 12, 16, 0.72);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12vh;
+    }
+    .modal-card {
+      width: min(560px, 92vw);
+      background: var(--bg-surface);
+      border: 1px solid var(--brand-accent);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .palette-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: left;
+      width: 100%;
+    }
+    .palette-item:hover { border-color: var(--brand-accent); color: var(--brand-accent); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -514,6 +545,7 @@
     <div class="controls">
       <input id="queryInput" aria-label="Temporal query expression" placeholder="Query (e.g. where Balance < 1000)" onkeydown="if(event.key==='Enter')runQuery()" />
       <button onclick="runQuery()">Query</button>
+      <button onclick="openCommandPalette()" title="Ctrl+K">Palette (Ctrl+K)</button>
       <button id="motionBtn" aria-label="Toggle reduced motion" onclick="toggleMotion()">Motion</button>
       <button aria-label="Toggle dark or light theme" onclick="toggleTheme()">Theme</button>
       <button onclick="downloadHtml()">Export HTML</button>
@@ -551,7 +583,7 @@
       <button id="tab-explain" role="tab" aria-selected="false" onclick="switchTab('explain')">[4] Explain</button>
     </div>
     <div class="mono" style="color:var(--text-secondary)">
-      Keys: ←/→ step tick · ↑/↓ switch timeline · Space play/pause · 1–4 switch view
+      Keys: ←/→ step tick · ↑/↓ switch timeline · Space play/pause · Ctrl+K palette · 1–4 switch view
     </div>
   </div>
 
@@ -580,15 +612,18 @@
           <button aria-label="Zoom out DAG" onclick="zoomDag(0.83)">-</button>
           <button aria-label="Fit DAG to viewport" onclick="fitDagView()">Fit</button>
           <button aria-label="Reset DAG pan and zoom" onclick="resetDagView()">Reset</button>
+          <button id="btnFocusLineage" onclick="toggleFocusLineage()">Focus</button>
+          <button id="btnCollapseConv" onclick="toggleCollapseConverged()">Collapse</button>
           <button id="btnTogglePruned" class="toggled-on" onclick="togglePrunedEdges()">Pruned</button>
           <button id="btnToggleLabels" class="toggled-on" onclick="toggleBranchLabels()">Labels</button>
+          <button onclick="exportDagSvg()">Export SVG</button>
           <select id="tlLimit" aria-label="Maximum timelines displayed" onchange="renderDag()">
             <option value="50">Max 50</option>
             <option value="200">Max 200</option>
             <option value="1000">Max 1000</option>
             <option value="0">All</option>
           </select>
-          <input id="tlFilter" aria-label="Filter timelines by ID" placeholder="Filter #id" style="min-width:90px" oninput="renderDag()" />
+          <input id="tlFilter" aria-label="Filter timelines by ID" placeholder="Filter #id" style="min-width:85px" oninput="renderDag()" />
         </div>
         <div class="dag-shell">
           <svg id="dagSvg" role="img" aria-label="Timeline bifurcation directed acyclic graph" viewBox="0 0 880 440">
@@ -603,6 +638,7 @@
             <rect width="100%" height="100%" fill="url(#dagGrid)" />
             <g id="dagViewport"></g>
           </svg>
+          <svg id="dagMinimap" class="dag-minimap" viewBox="0 0 136 76" aria-hidden="true"></svg>
           <div id="dagTooltip" class="dag-tooltip hidden"></div>
           <div class="dag-legend">
             <span><span style="color:#34D399">●</span> Verified Tick</span>
@@ -615,8 +651,18 @@
 
       <div id="view-heatmap" class="hidden">
         <div class="toolbar-row" style="justify-content:space-between;margin-bottom:8px">
-          <h2 class="panel-title" style="margin:0">State Mutations Matrix (● Active · ▲ Converged · ✕ Pruned)</h2>
-          <div class="mono" style="font-size:11px;color:var(--text-secondary)">Click any cell to jump to (timeline, tick)</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <h2 class="panel-title" style="margin:0">State Mutations Matrix</h2>
+            <button id="btnHmMode" onclick="toggleHeatmapMode()">Mode: Timeline × Tick</button>
+          </div>
+          <div class="hm-scale">
+            <span>0</span>
+            <span class="hm-swatch" style="background:rgba(229,169,60,0.08)"></span>
+            <span class="hm-swatch" style="background:rgba(229,169,60,0.35)"></span>
+            <span class="hm-swatch" style="background:rgba(229,169,60,0.62)"></span>
+            <span class="hm-swatch" style="background:rgba(229,169,60,0.88)"></span>
+            <span>max</span>
+          </div>
         </div>
         <div id="heatmapContainer" class="heatmap-wrap"></div>
         <div id="heatmapDetail" class="callout" style="margin-top:8px">Hover or click a cell to inspect mutated keys.</div>
@@ -628,6 +674,7 @@
           <select id="diffLeft" aria-label="Left timeline" onchange="runDiff()"></select>
           <button aria-label="Swap diff timelines" onclick="swapDiffTimelines()">⇄</button>
           <select id="diffRight" aria-label="Right timeline" onchange="runDiff()"></select>
+          <input id="diffKeyFilter" aria-label="Filter diff keys" placeholder="Filter key..." style="min-width:110px" oninput="runDiff()" />
           <label class="mono" style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer">
             <input id="diffStructural" type="checkbox" style="min-width:auto" onchange="runDiff()" /> Structural
           </label>
@@ -639,6 +686,7 @@
           <div class="kpi-card"><div class="kpi-label">Changed Ticks</div><div id="kpiChangedTicks" class="kpi-val" style="color:var(--brand-accent)">—</div></div>
           <div class="kpi-card"><div class="kpi-label">Unchanged Ticks</div><div id="kpiUnchangedTicks" class="kpi-val" style="color:var(--state-success)">—</div></div>
         </div>
+        <div id="diffPreview" class="callout hidden" style="margin-top:8px"></div>
         <table style="margin-top:10px">
           <thead>
             <tr><th>Tick · Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
@@ -651,10 +699,12 @@
         <div class="toolbar-row" style="margin-bottom:8px">
           <span class="panel-title" style="margin:0">Constraint Causality &amp; What-If</span>
           <select id="explainTl" aria-label="Timeline to explain" onchange="runExplain()"></select>
-          <input id="whatIfInput" aria-label="What-if mutation" placeholder="What-If (e.g. Treasury=2000@0)" style="min-width:175px" />
-          <input id="whatIfConstraint" aria-label="What-if constraint" placeholder="Constraint (e.g. Treasury >= 200)" style="min-width:175px" />
+          <input id="whatIfInput" aria-label="What-if mutation" placeholder="What-If (e.g. Treasury=2000@0)" style="min-width:165px" />
+          <input id="whatIfConstraint" aria-label="What-if constraint" placeholder="Constraint (e.g. Treasury >= 200)" style="min-width:165px" />
           <button onclick="runExplain()">Explain</button>
+          <button id="copyMdBtn" onclick="copyExplainMarkdown()">Copy Markdown</button>
         </div>
+        <div id="whatIfPresets" class="sim-strip" style="margin-bottom:8px"></div>
         <div id="explainSummary" class="callout">Select a timeline and run Explain to compute its backward temporal slice.</div>
         <div id="explainDivergence" class="callout hidden" style="margin-top:8px"></div>
         <div id="explainWitnessCard" class="witness-card hidden">
@@ -689,10 +739,21 @@
       <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary);word-break:break-all;font-size:11px"></div>
       <table>
         <thead>
-          <tr><th>Variable (click for proof)</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
+          <tr><th>Variable</th><th>Trend</th><th>Value</th><th>Delta</th></tr>
         </thead>
         <tbody id="stateBody"></tbody>
       </table>
+
+      <div class="watch-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong style="color:var(--brand-accent)">Watch Expressions</strong>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:6px">
+          <input id="watchInput" aria-label="Add watch expression" placeholder="e.g. Treasury - Reserve" style="min-width:0;flex:1" onkeydown="if(event.key==='Enter')addWatch()" />
+          <button onclick="addWatch()">+ Watch</button>
+        </div>
+        <div id="watchList"></div>
+      </div>
 
       <div id="proofBox" class="proof-box hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -707,6 +768,17 @@
     </aside>
   </div>
 
+  <div id="cmdPalette" class="modal-backdrop hidden" onclick="if(event.target===this)closeCommandPalette()">
+    <div class="modal-card" role="dialog" aria-label="Command Palette">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong class="mono" style="color:var(--brand-accent)">Command Palette (Ctrl+K)</strong>
+        <button onclick="closeCommandPalette()">Esc</button>
+      </div>
+      <input id="paletteInput" placeholder="Type command, #timeline, or t=tick..." oninput="renderPaletteItems()" onkeydown="if(event.key==='Escape')closeCommandPalette()" />
+      <div id="paletteList" style="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto"></div>
+    </div>
+  </div>
+
   <script>
     let DATA = null;
     let HEATMAP = null;
@@ -716,7 +788,12 @@
     let activeTab = 'dag';
     let showPruned = true;
     let showLabels = true;
+    let focusLineage = false;
+    let collapseConverged = false;
+    let heatmapMode = 'timeline';
     let playTimer = null;
+    let watches = [];
+    let expandedComposite = new Set();
 
     let dagScale = 1.0;
     let dagPanX = 0;
@@ -827,6 +904,19 @@
     function applyDagTransform() {
       const vp = document.getElementById('dagViewport');
       if (vp) vp.setAttribute('transform', `translate(${dagPanX.toFixed(1)}, ${dagPanY.toFixed(1)}) scale(${dagScale.toFixed(3)})`);
+      renderMinimap();
+    }
+
+    function toggleFocusLineage() {
+      focusLineage = !focusLineage;
+      document.getElementById('btnFocusLineage').classList.toggle('toggled-on', focusLineage);
+      renderDag();
+    }
+
+    function toggleCollapseConverged() {
+      collapseConverged = !collapseConverged;
+      document.getElementById('btnCollapseConv').classList.toggle('toggled-on', collapseConverged);
+      renderDag();
     }
 
     function togglePrunedEdges() {
@@ -839,6 +929,18 @@
       showLabels = !showLabels;
       document.getElementById('btnToggleLabels').classList.toggle('toggled-on', showLabels);
       renderDag();
+    }
+
+    function exportDagSvg() {
+      const svg = document.getElementById('dagSvg');
+      const xml = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'veyl-trace-dag.svg';
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function togglePlay() {
@@ -855,11 +957,7 @@
       playTimer = setInterval(() => {
         if (!DATA) return;
         const tl = DATA.trace.timelines[activeTimelineIdx];
-        if (activeTickIdx + 1 >= tl.ticks.length) {
-          activeTickIdx = 0;
-        } else {
-          activeTickIdx += 1;
-        }
+        activeTickIdx = activeTickIdx + 1 >= tl.ticks.length ? 0 : activeTickIdx + 1;
         render();
       }, 650);
     }
@@ -943,7 +1041,68 @@
       setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
     }
 
+    function openCommandPalette() {
+      document.getElementById('cmdPalette').classList.remove('hidden');
+      const inp = document.getElementById('paletteInput');
+      inp.value = '';
+      inp.focus();
+      renderPaletteItems();
+    }
+
+    function closeCommandPalette() {
+      document.getElementById('cmdPalette').classList.add('hidden');
+    }
+
+    function renderPaletteItems() {
+      if (!DATA) return;
+      const q = (document.getElementById('paletteInput').value || '').trim().toLowerCase();
+      const items = [
+        { label: 'View: [1] Graph', hint: '1', act: () => switchTab('dag') },
+        { label: 'View: [2] Mutations', hint: '2', act: () => switchTab('heatmap') },
+        { label: 'View: [3] Diff', hint: '3', act: () => switchTab('diff') },
+        { label: 'View: [4] Explain', hint: '4', act: () => switchTab('explain') },
+        { label: 'Toggle Focus Lineage', hint: 'DAG', act: () => toggleFocusLineage() },
+        { label: 'Toggle Collapse Converged', hint: 'DAG', act: () => toggleCollapseConverged() },
+        { label: 'Toggle Play / Pause', hint: 'Space', act: () => togglePlay() },
+        { label: 'Toggle Dark / Light Theme', hint: 'Theme', act: () => toggleTheme() },
+        { label: 'Query: where has_branch', hint: 'Query', act: () => { document.getElementById('queryInput').value = 'where has_branch'; runQuery(); } },
+      ];
+      DATA.trace.timelines.forEach((tl, idx) => {
+        items.push({
+          label: `Jump to Timeline #${String(tl.id).padStart(2, '0')}`,
+          hint: `t=0..${tl.max_tick}`,
+          act: () => selectNode(idx, Math.min(activeTickIdx, tl.ticks.length - 1))
+        });
+      });
+      const tMatch = q.match(/^t=(\d+)$/);
+      if (tMatch) {
+        const targetT = Number(tMatch[1]);
+        items.unshift({
+          label: `Jump active timeline to t=${targetT}`,
+          hint: 'Tick',
+          act: () => {
+            const idx = DATA.trace.timelines[activeTimelineIdx].ticks.findIndex(tk => tk.tick === targetT);
+            if (idx >= 0) selectNode(activeTimelineIdx, idx);
+          }
+        });
+      }
+      const list = document.getElementById('paletteList');
+      list.innerHTML = '';
+      items.filter(it => !q || it.label.toLowerCase().includes(q)).slice(0, 12).forEach(it => {
+        const btn = document.createElement('button');
+        btn.className = 'palette-item';
+        btn.innerHTML = `<span>${it.label}</span><span style="color:var(--text-muted)">${it.hint}</span>`;
+        btn.onclick = () => { it.act(); closeCommandPalette(); };
+        list.appendChild(btn);
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+        return;
+      }
       const tag = document.activeElement ? document.activeElement.tagName : '';
       if (tag === 'INPUT' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -1030,6 +1189,50 @@
         btn.onclick = () => openPrunedInExplain(p.timeline_id);
         rail.appendChild(btn);
       });
+    }
+
+    function addWatch() {
+      const inp = document.getElementById('watchInput');
+      const expr = (inp.value || '').trim();
+      if (!expr) return;
+      if (!watches.includes(expr)) watches.push(expr);
+      inp.value = '';
+      renderWatches();
+    }
+
+    function removeWatch(idx) {
+      watches.splice(idx, 1);
+      renderWatches();
+    }
+
+    async function renderWatches() {
+      const container = document.getElementById('watchList');
+      container.innerHTML = '';
+      if (!DATA || watches.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-muted);font-size:11px">No active watches.</div>';
+        return;
+      }
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      for (let i = 0; i < watches.length; i++) {
+        const expr = watches[i];
+        let valText = '…';
+        if (!window.__EMBEDDED_TRACE__) {
+          try {
+            const res = await fetch(`/api/watch?timeline=${tl.id}&tick=${tk.tick}&expr=${encodeURIComponent(expr)}`);
+            const data = await res.json();
+            valText = data.error ? `✕ ${data.error}` : data.value;
+          } catch (_) {
+            valText = formatVal(tk.values[expr]);
+          }
+        } else {
+          valText = tk.values[expr] !== undefined ? formatVal(tk.values[expr]) : 'offline';
+        }
+        const row = document.createElement('div');
+        row.className = 'watch-row';
+        row.innerHTML = `<span>${expr}</span><span><strong style="color:var(--brand-accent)">${valText}</strong> <button onclick="removeWatch(${i})" style="padding:1px 5px;margin-left:4px">✕</button></span>`;
+        container.appendChild(row);
+      }
     }
 
     async function inspectKeyProof(key) {
@@ -1143,11 +1346,23 @@
       runDiff();
     }
 
+    function showDiffPreview(leftId, rightId, tickNum) {
+      const prev = document.getElementById('diffPreview');
+      const tlL = DATA.trace.timelines.find(t => t.id === leftId);
+      const tlR = DATA.trace.timelines.find(t => t.id === rightId);
+      const tkL = tlL && tlL.ticks.find(t => t.tick === tickNum);
+      const tkR = tlR && tlR.ticks.find(t => t.tick === tickNum);
+      prev.classList.remove('hidden');
+      const fmtSnap = (tk) => tk ? Object.entries(tk.values).map(([k, v]) => `${k}=${formatVal(v)}`).join(', ') : '∅';
+      prev.innerHTML = `<strong>t=${tickNum} Dual Snapshot</strong><br/>#${String(leftId).padStart(2,'0')}: ${fmtSnap(tkL)}<br/>#${String(rightId).padStart(2,'0')}: ${fmtSnap(tkR)}`;
+    }
+
     async function runDiff() {
       if (!DATA) return;
       const leftId = Number(document.getElementById('diffLeft').value);
       const rightId = Number(document.getElementById('diffRight').value);
       const structural = document.getElementById('diffStructural').checked;
+      const keyFilter = (document.getElementById('diffKeyFilter').value || '').trim().toLowerCase();
       const summary = document.getElementById('diffSummary');
       const kpis = document.getElementById('diffKpis');
       const tbody = document.getElementById('diffBody');
@@ -1186,9 +1401,13 @@
               : []);
           ticks.slice(0, 60).forEach(dt => {
             (dt.key_diffs || []).forEach(kd => {
+              if (keyFilter && !kd.state.toLowerCase().includes(keyFilter)) return;
               const tr = document.createElement('tr');
               tr.className = 'clickable-row';
-              tr.onclick = () => jumpToTlTick(leftId, dt.tick);
+              tr.onclick = () => {
+                showDiffPreview(leftId, rightId, dt.tick);
+                jumpToTlTick(leftId, dt.tick);
+              };
               const statusLbl = kd.before === null ? '+ ADDED' : (kd.after === null ? '- REMOVED' : '▲ CHANGED');
               tr.innerHTML = `<td>t=${dt.tick} · <strong>${kd.state}</strong></td><td><span class="diff-before">${formatVal(kd.before)}</span></td><td><span class="diff-after">${formatVal(kd.after)}</span></td><td class="delta">${statusLbl}</td>`;
               tbody.appendChild(tr);
@@ -1208,11 +1427,9 @@
         const a = tlL.ticks[i];
         const b = tlR.ticks[i];
         let tickChanged = false;
-        const keys = new Set([
-          ...Object.keys(a ? a.values : {}),
-          ...Object.keys(b ? b.values : {})
-        ]);
+        const keys = new Set([...Object.keys(a ? a.values : {}), ...Object.keys(b ? b.values : {})]);
         keys.forEach(k => {
+          if (keyFilter && !k.toLowerCase().includes(keyFilter)) return;
           const lv = a ? formatVal(a.values[k]) : '∅';
           const rv = b ? formatVal(b.values[k]) : '∅';
           if (lv !== rv) {
@@ -1221,7 +1438,10 @@
             const tr = document.createElement('tr');
             tr.className = 'clickable-row';
             const tkNum = a ? a.tick : b.tick;
-            tr.onclick = () => jumpToTlTick(leftId, tkNum);
+            tr.onclick = () => {
+              showDiffPreview(leftId, rightId, tkNum);
+              jumpToTlTick(leftId, tkNum);
+            };
             tr.innerHTML = `<td>t=${tkNum} · <strong>${k}</strong></td><td><span class="diff-before">${lv}</span></td><td><span class="diff-after">${rv}</span></td><td class="delta">▲ CHANGED</td>`;
             tbody.appendChild(tr);
           }
@@ -1253,6 +1473,24 @@
       });
     }
 
+    async function copyExplainMarkdown() {
+      if (!DATA || window.__EMBEDDED_TRACE__) return;
+      const tlId = Number(document.getElementById('explainTl').value);
+      const whatIf = (document.getElementById('whatIfInput').value || '').trim();
+      const constraint = (document.getElementById('whatIfConstraint').value || '').trim();
+      const params = new URLSearchParams({ timeline: String(tlId) });
+      if (whatIf) params.set('what_if', whatIf);
+      if (constraint) params.set('constraint', constraint);
+      const res = await fetch('/api/explain/markdown?' + params.toString());
+      const data = await res.json();
+      if (data.markdown && navigator.clipboard) {
+        await navigator.clipboard.writeText(data.markdown);
+        const btn = document.getElementById('copyMdBtn');
+        btn.textContent = 'Copied ●';
+        setTimeout(() => { btn.textContent = 'Copy Markdown'; }, 1200);
+      }
+    }
+
     async function runExplain() {
       if (!DATA) return;
       const tlId = Number(document.getElementById('explainTl').value);
@@ -1263,8 +1501,10 @@
       const wCard = document.getElementById('explainWitnessCard');
       const wiBox = document.getElementById('explainWhatIf');
       const simStrip = document.getElementById('explainSimStrip');
+      const presetsEl = document.getElementById('whatIfPresets');
       const tbody = document.getElementById('explainSliceBody');
       tbody.innerHTML = '';
+      presetsEl.innerHTML = '';
       divBox.classList.add('hidden');
       wCard.classList.add('hidden');
       wiBox.classList.add('hidden');
@@ -1299,6 +1539,19 @@
               const tr = document.createElement('tr');
               tr.innerHTML = `<td><strong>${b.key}</strong></td><td>${b.min ?? '∅'}</td><td>${b.max ?? '∅'}</td><td>${b.observed_values}</td>`;
               wb.appendChild(tr);
+
+              const maxNum = Number(b.max);
+              if (!Number.isNaN(maxNum)) {
+                const suggestVal = Math.round(maxNum + 500);
+                const btn = document.createElement('button');
+                btn.textContent = `Try ${b.key}=${suggestVal}@0`;
+                btn.onclick = () => {
+                  document.getElementById('whatIfInput').value = `${b.key}=${suggestVal}@0`;
+                  document.getElementById('whatIfConstraint').value = `${b.key} >= 0`;
+                  runExplain();
+                };
+                presetsEl.appendChild(btn);
+              }
             });
           }
           if (rep.what_if && rep.what_if.summary) {
@@ -1342,10 +1595,57 @@
       }
     }
 
+    function toggleHeatmapMode() {
+      heatmapMode = heatmapMode === 'timeline' ? 'variable' : 'timeline';
+      document.getElementById('btnHmMode').textContent =
+        heatmapMode === 'timeline' ? 'Mode: Timeline × Tick' : 'Mode: Variable × Tick';
+      renderHeatmap();
+    }
+
     function renderHeatmap() {
       const container = document.getElementById('heatmapContainer');
       const detail = document.getElementById('heatmapDetail');
       container.innerHTML = '';
+
+      if (heatmapMode === 'variable') {
+        const tl = DATA.trace.timelines[activeTimelineIdx];
+        const keys = Array.from(new Set(tl.ticks.flatMap(t => Object.keys(t.values)))).sort();
+        const hdr = document.createElement('div');
+        hdr.className = 'hm-row';
+        hdr.innerHTML = `<span class="hm-label" style="color:var(--brand-accent);font-weight:600">#${String(tl.id).padStart(2,'0')} Var</span>`;
+        tl.ticks.forEach(tk => {
+          const th = document.createElement('span');
+          th.style.minWidth = '48px';
+          th.style.textAlign = 'center';
+          th.style.color = 'var(--text-muted)';
+          th.textContent = `t=${tk.tick}`;
+          hdr.appendChild(th);
+        });
+        container.appendChild(hdr);
+
+        keys.forEach(k => {
+          const row = document.createElement('div');
+          row.className = 'hm-row';
+          row.innerHTML = `<span class="hm-label">${k}</span>`;
+          tl.ticks.forEach((tk, cIdx) => {
+            const prev = cIdx > 0 ? tl.ticks[cIdx - 1] : null;
+            const curS = formatVal(tk.values[k]);
+            const prevS = prev ? formatVal(prev.values[k]) : '∅';
+            const changed = prev ? curS !== prevS : false;
+            const btn = document.createElement('button');
+            btn.className = 'hm-cell' + (cIdx === activeTickIdx ? ' active' : '');
+            btn.style.background = changed ? 'rgba(229, 169, 60, 0.55)' : 'rgba(229, 169, 60, 0.06)';
+            btn.textContent = changed ? '▲' : '●';
+            const info = `${k} @ t=${tk.tick}: ${changed ? prevS + ' → ' + curS : curS}`;
+            btn.onmouseenter = () => { detail.textContent = info; };
+            btn.onclick = () => { detail.textContent = info; selectNode(activeTimelineIdx, cIdx); };
+            row.appendChild(btn);
+          });
+          container.appendChild(row);
+        });
+        return;
+      }
+
       if (!HEATMAP || !HEATMAP.timelines || HEATMAP.timelines.length === 0) {
         container.textContent = 'Heatmap unavailable.';
         return;
@@ -1391,10 +1691,7 @@
             : `${htl.name} @ t=${cell.tick}: no state mutations`;
           btn.title = info;
           btn.onmouseenter = () => { detail.textContent = info; };
-          btn.onclick = () => {
-            detail.textContent = info;
-            selectNode(rIdx, cIdx);
-          };
+          btn.onclick = () => { detail.textContent = info; selectNode(rIdx, cIdx); };
           row.appendChild(btn);
         });
         container.appendChild(row);
@@ -1407,6 +1704,15 @@
       return Object.keys(v)[0] || 'Val';
     }
 
+    function numericOf(v) {
+      if (typeof v === 'number') return v;
+      if (v && typeof v === 'object') {
+        if (typeof v.Int === 'number') return v.Int;
+        if (typeof v.Float === 'number') return v.Float;
+      }
+      return null;
+    }
+
     function formatVal(v) {
       if (v === null || v === undefined) return '∅';
       if (typeof v !== 'object') return String(v);
@@ -1414,6 +1720,28 @@
       if (k === 'Unit') return '()';
       if (typeof v[k] === 'object') return JSON.stringify(v[k]);
       return String(v[k]);
+    }
+
+    function buildSparklineSvg(tl, key, curIdx) {
+      const pts = tl.ticks.map(t => numericOf(t.values[key]));
+      if (pts.some(p => p === null) || pts.length < 2) return '';
+      const min = Math.min(...pts);
+      const max = Math.max(...pts);
+      const span = max - min || 1;
+      const coords = pts.map((v, i) => {
+        const x = (i / (pts.length - 1)) * 44 + 2;
+        const y = 12 - ((v - min) / span) * 10;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const cx = ((curIdx / (pts.length - 1)) * 44 + 2).toFixed(1);
+      const cy = (12 - ((pts[curIdx] - min) / span) * 10).toFixed(1);
+      return `<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><polyline fill="none" stroke="#5CA4F5" stroke-width="1.3" points="${coords.join(' ')}"/><circle cx="${cx}" cy="${cy}" r="2.2" fill="#E5A93C"/></svg>`;
+    }
+
+    function toggleComposite(key) {
+      if (expandedComposite.has(key)) expandedComposite.delete(key);
+      else expandedComposite.add(key);
+      renderStateTableOnly();
     }
 
     function renderStateTableOnly() {
@@ -1425,13 +1753,26 @@
       for (const [k, v] of Object.entries(tk.values)) {
         const curStr = formatVal(v);
         const kind = valueKind(v);
+        const isComp = ['Struct', 'Enum', 'Map', 'List', 'Tuple'].includes(kind);
+        const isExp = isComp && expandedComposite.has(k);
         const prevStr = prev && prev.values[k] !== undefined ? formatVal(prev.values[k]) : '∅';
         const changed = prev ? curStr !== prevStr : false;
+        const spark = buildSparklineSvg(tl, k, activeTickIdx);
+
         const tr = document.createElement('tr');
         tr.className = 'clickable-row' + (selectedKey === k ? ' selected-row' : '');
         tr.onclick = () => inspectKeyProof(k);
-        tr.innerHTML = `<td>${k}<span class="type-pill">${kind}</span></td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
+        const arrow = isComp
+          ? `<button onclick="event.stopPropagation();toggleComposite('${k}')" style="padding:0 4px;margin-right:4px">${isExp ? '▾' : '▸'}</button>`
+          : '';
+        tr.innerHTML = `<td>${arrow}${k}<span class="type-pill">${kind}</span></td><td>${spark}</td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
         tbody.appendChild(tr);
+
+        if (isExp && typeof v === 'object') {
+          const sub = document.createElement('tr');
+          sub.innerHTML = `<td colspan="4" style="padding-left:22px;color:var(--text-secondary);font-size:11px">${JSON.stringify(v, null, 0)}</td>`;
+          tbody.appendChild(sub);
+        }
       }
     }
 
@@ -1447,6 +1788,7 @@
       updateUrlHash();
       renderRail();
       renderStateTableOnly();
+      renderWatches();
       if (selectedKey && tk.values[selectedKey] !== undefined) {
         inspectKeyProof(selectedKey);
       }
@@ -1488,13 +1830,41 @@
       return el;
     }
 
+    function renderMinimap() {
+      const mini = document.getElementById('dagMinimap');
+      if (!mini || !DATA) return;
+      mini.innerHTML = '';
+      const tls = DATA.trace.timelines || [];
+      const maxT = Math.max(1, ...tls.map(t => t.max_tick));
+      tls.forEach((tl, r) => {
+        const y = 8 + (r / Math.max(1, tls.length - 1)) * 58;
+        const x1 = 8;
+        const x2 = 8 + (tl.max_tick / maxT) * 120;
+        mini.appendChild(svgEl('line', {
+          x1, y1: y, x2, y2: y,
+          stroke: r === activeTimelineIdx ? '#E5A93C' : '#34D399',
+          'stroke-width': r === activeTimelineIdx ? 2 : 1
+        }));
+      });
+    }
+
     function renderDag() {
       const vp = document.getElementById('dagViewport');
       vp.innerHTML = '';
       const limitVal = Number(document.getElementById('tlLimit').value);
       const filterText = (document.getElementById('tlFilter').value || '').trim().toLowerCase();
 
+      const convMap = new Map();
+      const collapsedCounts = new Map();
+      (DATA.trace.converged || []).forEach(c => {
+        convMap.set(c.from, c);
+        collapsedCounts.set(c.into, (collapsedCounts.get(c.into) || 0) + 1);
+      });
+
       let indexedTls = DATA.trace.timelines.map((tl, idx) => ({ tl, idx }));
+      if (collapseConverged) {
+        indexedTls = indexedTls.filter(({ tl, idx }) => !convMap.has(tl.id) || idx === activeTimelineIdx);
+      }
       if (filterText) {
         indexedTls = indexedTls.filter(item => (`#${item.tl.id}`).toLowerCase().includes(filterText) || String(item.tl.id).includes(filterText));
       }
@@ -1502,6 +1872,8 @@
         indexedTls = indexedTls.slice(0, limitVal);
       }
 
+      const activeId = DATA.trace.timelines[activeTimelineIdx].id;
+      const focusPartnerId = convMap.get(activeId)?.into;
       const prunedList = showPruned ? (DATA.trace.pruned || []) : [];
       const rowGap = 54;
       const colGap = 132;
@@ -1511,7 +1883,6 @@
       const totalRows = indexedTls.length + (prunedList.length > 0 ? Math.min(prunedList.length, 10) : 0);
       lastDagBounds = { w: startX + maxTick * colGap + 190, h: startY + totalRows * rowGap + 44 };
 
-      // Vertical tick ruler & active playhead
       const activeTk = DATA.trace.timelines[activeTimelineIdx].ticks[activeTickIdx];
       for (let t = 0; t <= maxTick; t++) {
         const x = startX + t * colGap;
@@ -1532,9 +1903,6 @@
       }
 
       const posMap = new Map();
-      const convIntoSet = new Set((DATA.trace.converged || []).map(c => c.from));
-
-      // Detect prefix parent timeline for bifurcation curves
       const parentInfo = new Map();
       indexedTls.forEach(({ tl }, r) => {
         if (r === 0) return;
@@ -1544,13 +1912,8 @@
           const ptl = indexedTls[p].tl;
           let common = 0;
           const lim = Math.min(tl.ticks.length, ptl.ticks.length);
-          while (common < lim && tl.ticks[common].root_hash === ptl.ticks[common].root_hash) {
-            common++;
-          }
-          if (common > bestForkIdx) {
-            bestForkIdx = common;
-            bestParent = p;
-          }
+          while (common < lim && tl.ticks[common].root_hash === ptl.ticks[common].root_hash) common++;
+          if (common > bestForkIdx) { bestForkIdx = common; bestParent = p; }
         }
         if (bestParent !== null && bestForkIdx > 0 && bestForkIdx < tl.ticks.length) {
           parentInfo.set(tl.id, { parentRow: bestParent, forkIdx: bestForkIdx });
@@ -1560,20 +1923,22 @@
       indexedTls.forEach(({ tl, idx: origIdx }, r) => {
         const y = startY + r * rowGap;
         const isRowActive = origIdx === activeTimelineIdx;
-        const isConv = convIntoSet.has(tl.id);
+        const isFocused = !focusLineage || isRowActive || tl.id === focusPartnerId;
+        const rowOpacity = isFocused ? '1' : '0.22';
+        const isConv = convMap.has(tl.id);
+        const mergedCount = collapseConverged ? (collapsedCounts.get(tl.id) || 0) : 0;
 
         const rowLabel = svgEl('text', {
-          x: 12, y: y + 4,
+          x: 12, y: y + 4, opacity: rowOpacity,
           fill: isRowActive ? '#E5A93C' : (isConv ? '#2CC7D0' : '#9BA3B5'),
           'font-family': 'JetBrains Mono, monospace', 'font-size': 11, 'font-weight': isRowActive ? 700 : 500
         });
-        rowLabel.textContent = `${isConv ? '▲' : '●'} #${String(tl.id).padStart(2,'0')}`;
+        rowLabel.textContent = `${isConv ? '▲' : '●'} #${String(tl.id).padStart(2,'0')}${mergedCount > 0 ? ` (+${mergedCount})` : ''}`;
         rowLabel.style.cursor = 'pointer';
         rowLabel.onclick = () => selectNode(origIdx, Math.min(activeTickIdx, tl.ticks.length - 1));
         vp.appendChild(rowLabel);
 
         const pInfo = parentInfo.get(tl.id);
-
         tl.ticks.forEach((tk, c) => {
           const x = startX + tk.tick * colGap;
           posMap.set(`${tl.id}:${tk.tick}`, { x, y, tk });
@@ -1583,22 +1948,19 @@
             let px = startX + prevTk.tick * colGap;
             let py = y;
             let isForkEdge = false;
-            if (pInfo && c === pInfo.forkIdx) {
-              py = startY + pInfo.parentRow * rowGap;
-              isForkEdge = true;
-            }
+            if (pInfo && c === pInfo.forkIdx) { py = startY + pInfo.parentRow * rowGap; isForkEdge = true; }
             const strokeColor = isRowActive ? '#E5A93C' : (isConv ? '#2CC7D0' : '#4A556E');
             if (isForkEdge) {
               const cx1 = px + (x - px) * 0.45;
               const cx2 = px + (x - px) * 0.55;
               vp.appendChild(svgEl('path', {
                 d: `M ${px} ${py} C ${cx1} ${py}, ${cx2} ${y}, ${x} ${y}`,
-                fill: 'none', stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.6
+                fill: 'none', stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.6, opacity: rowOpacity
               }));
             } else {
               vp.appendChild(svgEl('line', {
                 x1: px, y1: py, x2: x, y2: y,
-                stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.5
+                stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.5, opacity: rowOpacity
               }));
             }
 
@@ -1607,7 +1969,7 @@
               const midY = (py + y) / 2 - 7;
               const arm = tk.branch_event.arm_kind === 'commit' ? 'commit' : 'revert';
               const tag = svgEl('text', {
-                x: midX, y: midY, 'text-anchor': 'middle',
+                x: midX, y: midY, 'text-anchor': 'middle', opacity: rowOpacity,
                 fill: tk.branch_event.arm_kind === 'commit' ? '#34D399' : '#9BA3B5',
                 'font-family': 'JetBrains Mono, monospace', 'font-size': 9.5
               });
@@ -1618,10 +1980,11 @@
         });
       });
 
-      // Draw nodes on top of edges
       indexedTls.forEach(({ tl, idx: origIdx }, r) => {
         const y = startY + r * rowGap;
         const isRowActive = origIdx === activeTimelineIdx;
+        const isFocused = !focusLineage || isRowActive || tl.id === focusPartnerId;
+        const rowOpacity = isFocused ? '1' : '0.22';
         tl.ticks.forEach((tk, c) => {
           const x = startX + tk.tick * colGap;
           const isCurrent = isRowActive && c === activeTickIdx;
@@ -1631,10 +1994,9 @@
             }));
           }
           const node = svgEl('circle', {
-            cx: x, cy: y, r: isCurrent ? 7 : 5.5,
+            cx: x, cy: y, r: isCurrent ? 7 : 5.5, opacity: rowOpacity,
             fill: isCurrent ? '#E5A93C' : '#34D399',
-            stroke: '#0A0C10', 'stroke-width': 1.5,
-            'data-node': '1'
+            stroke: '#0A0C10', 'stroke-width': 1.5, 'data-node': '1'
           });
           node.style.cursor = 'pointer';
           node.addEventListener('click', () => selectNode(origIdx, c));
@@ -1648,7 +2010,6 @@
         });
       });
 
-      // Convergence arcs (▲)
       (DATA.trace.converged || []).forEach(conv => {
         const from = posMap.get(`${conv.from}:${conv.at_tick}`);
         const into = posMap.get(`${conv.into}:${conv.at_tick}`);
@@ -1671,35 +2032,32 @@
         }
       });
 
-      // Pruned branch arms (✕) anchored to nearest surviving parent at violation_tick - 1
       prunedList.forEach((p, idx) => {
         const py = startY + (indexedTls.length + idx) * rowGap;
         const px = startX + p.violation_tick * colGap;
         const anchorTick = Math.max(0, p.violation_tick - 1);
-        const anchor = posMap.get(`${DATA.trace.timelines[0]?.id}:${anchorTick}`) || {
-          x: startX + anchorTick * colGap,
-          y: startY
-        };
+        const anchor = posMap.get(`${DATA.trace.timelines[0]?.id}:${anchorTick}`) || { x: startX + anchorTick * colGap, y: startY };
         const cx1 = anchor.x + (px - anchor.x) * 0.45;
         const cx2 = anchor.x + (px - anchor.x) * 0.55;
+        const pOp = focusLineage ? '0.35' : '1';
         vp.appendChild(svgEl('path', {
           d: `M ${anchor.x} ${anchor.y} C ${cx1} ${anchor.y}, ${cx2} ${py}, ${px} ${py}`,
-          fill: 'none', stroke: '#F45B69', 'stroke-dasharray': '4 3', 'stroke-width': 1.6
+          fill: 'none', stroke: '#F45B69', 'stroke-dasharray': '4 3', 'stroke-width': 1.6, opacity: pOp
         }));
 
         const pNode = svgEl('circle', {
-          cx: px, cy: py, r: 6, fill: '#F45B69', stroke: '#0A0C10', 'stroke-width': 1.5, 'data-node': '1'
+          cx: px, cy: py, r: 6, fill: '#F45B69', stroke: '#0A0C10', 'stroke-width': 1.5, 'data-node': '1', opacity: pOp
         });
         pNode.style.cursor = 'pointer';
         pNode.addEventListener('click', () => openPrunedInExplain(p.timeline_id));
         pNode.addEventListener('mousemove', (e) => {
-          showTooltip(e, `<strong style="color:#F45B69">✕ PRUNED #${String(p.timeline_id).padStart(2,'0')} @ t=${p.violation_tick}</strong><br/>constraint: ${p.constraint_name}<br/>witness: ${p.violation_value}<br/><em>Click to open Causality & Explain</em>`);
+          showTooltip(e, `<strong style="color:#F45B69">✕ PRUNED #${String(p.timeline_id).padStart(2,'0')} @ t=${p.violation_tick}</strong><br/>constraint: ${p.constraint_name}<br/>witness: ${p.violation_value}<br/><em>Click to open Explain</em>`);
         });
         pNode.addEventListener('mouseleave', hideTooltip);
         vp.appendChild(pNode);
 
         const mark = svgEl('text', {
-          x: px + 11, y: py + 4, fill: '#F45B69',
+          x: px + 11, y: py + 4, fill: '#F45B69', opacity: pOp,
           'font-family': 'JetBrains Mono, monospace', 'font-size': 11, 'font-weight': 600
         });
         mark.textContent = `✕ #${String(p.timeline_id).padStart(2,'0')} · ${p.constraint_name} (${p.violation_value})`;

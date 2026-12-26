@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 use trace_core::{
-    compute_deltas, create_audit_receipt, diff_timelines, execute_query, explain_all_pruned,
-    explain_violation, parse_what_if_spec, prove_tick_key, verify_key_proof, verify_trace,
-    DiffOptions, VerificationReport, VylTrace,
+    compute_deltas, create_audit_receipt, diff_timelines, eval_watch_expr, execute_query,
+    explain_all_pruned, explain_violation, parse_what_if_spec, prove_tick_key, verify_key_proof,
+    verify_trace, DiffOptions, VerificationReport, VylTrace,
 };
 use trace_engine::TraceSession;
 
@@ -278,8 +278,105 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
             }
         }
     }
+    if url == "/api/explain/markdown" || url.starts_with("/api/explain/markdown?") {
+        let qs = url.strip_prefix("/api/explain/markdown?").unwrap_or("");
+        let mut tl_id: Option<u64> = None;
+        let mut tick: Option<i64> = None;
+        let mut what_if_raw: Option<String> = None;
+        let mut constraint: Option<String> = None;
+        for part in qs.split('&') {
+            if let Some((k, v)) = part.split_once('=') {
+                let val = url_decode(v);
+                if val.is_empty() {
+                    continue;
+                }
+                match k {
+                    "timeline" => tl_id = val.parse().ok(),
+                    "tick" => tick = val.parse().ok(),
+                    "what_if" => what_if_raw = Some(val),
+                    "constraint" => constraint = Some(val),
+                    _ => {}
+                }
+            }
+        }
+        let trace = session.trace();
+        let target_tl = tl_id
+            .or_else(|| trace.pruned.first().map(|p| p.timeline_id))
+            .or_else(|| trace.timelines.first().map(|t| t.id));
+        let Some(tl) = target_tl else {
+            return json_response(
+                serde_json::json!({ "error": "no timelines in trace" }).to_string(),
+            );
+        };
+        let what_if_pair = match what_if_raw {
+            Some(spec) => match parse_what_if_spec(&spec) {
+                Ok(mut_spec) => Some((mut_spec, constraint)),
+                Err(e) => {
+                    return json_response(
+                        serde_json::json!({ "error": e.to_string() }).to_string(),
+                    );
+                }
+            },
+            None => None,
+        };
+        match explain_violation(trace, tl, tick, None, what_if_pair) {
+            Ok(report) => {
+                let json = serde_json::json!({ "markdown": report.to_markdown() }).to_string();
+                return json_response(json);
+            }
+            Err(e) => {
+                return json_response(serde_json::json!({ "error": e.to_string() }).to_string());
+            }
+        }
+    }
+    if let Some(qs) = url.strip_prefix("/api/watch?") {
+        let mut tl_id: Option<u64> = None;
+        let mut tick: Option<i64> = None;
+        let mut expr: Option<String> = None;
+        for part in qs.split('&') {
+            if let Some((k, v)) = part.split_once('=') {
+                let val = url_decode(v);
+                match k {
+                    "timeline" => tl_id = val.parse().ok(),
+                    "tick" => tick = val.parse().ok(),
+                    "expr" => expr = Some(val),
+                    _ => {}
+                }
+            }
+        }
+        let trace = session.trace();
+        let tl_target = tl_id.or_else(|| trace.timelines.first().map(|t| t.id));
+        if let (Some(tl_id_val), Some(expr_str)) = (tl_target, expr) {
+            if let Some(tl) = trace.timelines.iter().find(|t| t.id == tl_id_val) {
+                let idx = tick
+                    .and_then(|t| tl.ticks.iter().position(|tk| tk.tick == t))
+                    .unwrap_or(0);
+                let actual_tick = tl.ticks.get(idx).map(|tk| tk.tick).unwrap_or(0);
+                match eval_watch_expr(tl, idx, &expr_str) {
+                    Ok(val) => {
+                        let json = serde_json::json!({
+                            "timeline_id": tl_id_val,
+                            "tick": actual_tick,
+                            "expr": expr_str,
+                            "value": val.display_string(),
+                        })
+                        .to_string();
+                        return json_response(json);
+                    }
+                    Err(e) => {
+                        return json_response(
+                            serde_json::json!({ "error": e.to_string() }).to_string(),
+                        );
+                    }
+                }
+            }
+        }
+        return json_response(
+            serde_json::json!({ "error": "expected timeline and expr parameters" }).to_string(),
+        );
+    }
 
-    Response::from_string("Not Found").with_status_code(StatusCode(404))
+    with_security_headers(Response::from_string("Not Found").with_status_code(StatusCode(404)))
 }
 
 #[derive(Debug, Serialize)]
@@ -543,6 +640,15 @@ mod tests {
         let a_json: serde_json::Value = serde_json::from_str(&a_body).unwrap();
         assert!(a_json.get("receipt_hash").is_some());
         assert_eq!(a_json["valid"], serde_json::json!(true));
+
+        let w_resp = route_request(
+            &session,
+            &format!("/api/watch?timeline={left_id}&tick=1&expr=Balance"),
+        );
+        assert_eq!(w_resp.status_code(), StatusCode(200));
+
+        let em_resp = route_request(&session, "/api/explain/markdown?timeline=8");
+        assert_eq!(em_resp.status_code(), StatusCode(200));
     }
 
     #[test]
