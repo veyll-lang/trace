@@ -1,0 +1,33 @@
+[package]
+name = "trace-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+trace-core = { path = "../crates/trace-core" }
+trace-dap = { path = "../crates/trace-dap" }
+
+[[bin]]
+name = "fuzz_vyltrace_json"
+path = "fuzz_targets/fuzz_vyltrace_json.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_query_parser"
+path = "fuzz_targets/fuzz_query_parser.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_ndjson_ingestor"
+path = "fuzz_targets/fuzz_ndjson_ingestor.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_dap_framing"
+path = "fuzz_targets/fuzz_dap_framing.rs"
+doc = false
