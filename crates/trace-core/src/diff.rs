@@ -46,6 +46,22 @@ pub struct TraceDiffReport {
     pub converged_diff: Vec<TraceConverged>,
 }
 
+impl TraceDiffReport {
+    /// One-line WCAG-accessible summary of the diff outcome.
+    pub fn summary_line(&self) -> String {
+        if self.identical {
+            format!("● IDENTICAL ({} unchanged ticks)", self.unchanged_ticks)
+        } else {
+            let tl = self.first_diverging_timeline.unwrap_or(0);
+            let tick = self.first_diverging_tick.unwrap_or(0);
+            format!(
+                "▲ DIVERGED at #{:02} t={} ({} changed, {} unchanged ticks)",
+                tl, tick, self.changed_ticks, self.unchanged_ticks
+            )
+        }
+    }
+}
+
 /// Deterministic structural and cryptographic diff between two `.vyltrace` bundles.
 pub fn diff_traces(left: &VylTrace, right: &VylTrace) -> TraceDiffReport {
     diff_traces_with_options(left, right, DiffOptions::default())

@@ -376,8 +376,20 @@ mod tests {
         assert_eq!(q_resp.status_code(), StatusCode(200));
         let p_resp = route_request(&session, "/api/proof?timeline=9&tick=0&key=Balance");
         assert_eq!(p_resp.status_code(), StatusCode(200));
-        let d_resp = route_request(&session, "/api/diff?left=1&right=9");
+        let left_id = session.trace().timelines[0].id;
+        let right_id = session.trace().timelines[1].id;
+        let d_resp = route_request(
+            &session,
+            &format!("/api/diff?left={left_id}&right={right_id}"),
+        );
         assert_eq!(d_resp.status_code(), StatusCode(200));
+        let mut d_body = String::new();
+        std::io::Read::read_to_string(&mut d_resp.into_reader(), &mut d_body).unwrap();
+        let d_json: serde_json::Value = serde_json::from_str(&d_body).unwrap();
+        assert!(d_json.get("identical").is_some());
+        assert!(d_json.get("first_diverging_timeline").is_some());
+        assert!(d_json.get("first_diverging_tick").is_some());
+        assert!(d_json.get("diverging_ticks").is_some());
         let h_resp = route_request(&session, "/api/heatmap");
         assert_eq!(h_resp.status_code(), StatusCode(200));
     }

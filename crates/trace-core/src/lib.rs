@@ -667,4 +667,16 @@ mod tests {
         let q_branch = execute_query(&trace, "where has_branch").unwrap();
         assert!(q_branch.count > 0);
     }
+
+    #[test]
+    fn test_v062_diff_summary_line() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let same = diff_traces(&trace, &trace);
+        assert!(same.summary_line().starts_with("● IDENTICAL"));
+
+        let left_id = trace.timelines[0].id;
+        let right_id = trace.timelines[1].id;
+        let diff_tls = diff_timelines(&trace, left_id, right_id, DiffOptions::default()).unwrap();
+        assert!(diff_tls.summary_line().starts_with("▲ DIVERGED"));
+    }
 }

@@ -621,15 +621,24 @@
             summary.textContent = report.error;
             return;
           }
-          const div = report.first_divergence;
-          summary.className = div ? 'callout pruned' : 'callout ok';
-          summary.textContent = div
-            ? `▲ First divergence at #${String(div.timeline_id).padStart(2,'0')} t=${div.tick}: ${div.reason}`
-            : `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical.`;
-          (report.tick_diffs || []).slice(0, 40).forEach(td => {
-            (td.key_diffs || []).forEach(kd => {
+          summary.className = report.identical ? 'callout ok' : 'callout pruned';
+          if (report.identical) {
+            summary.textContent = `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical (${report.unchanged_ticks} unchanged ticks).`;
+          } else {
+            const tlStr = String(report.first_diverging_timeline ?? leftId).padStart(2, '0');
+            const tkStr = report.first_diverging_tick ?? 0;
+            const reasonStr = report.reason ? `: ${report.reason}` : '';
+            summary.textContent = `▲ Diverged at #${tlStr} t=${tkStr}${reasonStr} (${report.changed_ticks} changed, ${report.unchanged_ticks} unchanged ticks)`;
+          }
+          const ticks = report.diverging_ticks && report.diverging_ticks.length > 0
+            ? report.diverging_ticks
+            : (report.key_diffs && report.key_diffs.length > 0
+              ? [{ tick: report.first_diverging_tick ?? 0, key_diffs: report.key_diffs }]
+              : []);
+          ticks.slice(0, 40).forEach(dt => {
+            (dt.key_diffs || []).forEach(kd => {
               const tr = document.createElement('tr');
-              tr.innerHTML = `<td>t=${td.tick} · ${kd.key}</td><td>${kd.left ?? '∅'}</td><td>${kd.right ?? '∅'}</td><td class="delta">▲ CHANGED</td>`;
+              tr.innerHTML = `<td>t=${dt.tick} · ${kd.state}</td><td>${formatVal(kd.before)}</td><td>${formatVal(kd.after)}</td><td class="delta">▲ CHANGED</td>`;
               tbody.appendChild(tr);
             });
           });

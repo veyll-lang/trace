@@ -430,13 +430,9 @@ fn run() -> Result<ExitCode> {
             } else if unified {
                 print!("{}", format_unified_diff(&report));
             } else if report.identical {
-                println!("● IDENTICAL traces ({})", left.display());
+                println!("{} ({})", report.summary_line(), left.display());
             } else {
-                println!(
-                    "✕ DIVERGENCE at timeline #{:02}, t={}",
-                    report.first_diverging_timeline.unwrap_or(0),
-                    report.first_diverging_tick.unwrap_or(0)
-                );
+                println!("{}", report.summary_line());
                 if let Some(reason) = &report.reason {
                     println!("  reason: {reason}");
                 }
