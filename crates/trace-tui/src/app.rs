@@ -255,6 +255,26 @@ impl TuiApp {
             KeyCode::Up | KeyCode::Char('k') => {
                 self.select_adjacent_timeline(-1);
             }
+            KeyCode::Home => {
+                if let Some(first_t) = self
+                    .session
+                    .cursor()
+                    .active_timeline()
+                    .ticks
+                    .first()
+                    .map(|tk| tk.tick)
+                {
+                    if let Ok(mv) = self.session.cursor_mut().goto_tick(first_t) {
+                        self.status_message = format!("Jumped to start t={}", mv.to_tick);
+                    }
+                }
+            }
+            KeyCode::End => {
+                let last_t = self.session.cursor().active_timeline().max_tick;
+                if let Ok(mv) = self.session.cursor_mut().goto_tick(last_t) {
+                    self.status_message = format!("Jumped to end t={}", mv.to_tick);
+                }
+            }
             KeyCode::Char('c') => {
                 let moves = self.session.cursor_mut().continue_forward();
                 if let Some(last) = moves.last() {
@@ -582,6 +602,18 @@ impl TuiApp {
             "clear-watches" => {
                 self.session.clear_watches();
                 self.status_message = "Cleared all watches.".to_string();
+            }
+            "bookmarks" => {
+                if self.bookmarks.is_empty() {
+                    self.status_message = "No bookmarks set.".to_string();
+                } else {
+                    let list: Vec<String> = self
+                        .bookmarks
+                        .iter()
+                        .map(|(k, (tl, t))| format!("{k}:#{tl:02}@t={t}"))
+                        .collect();
+                    self.status_message = format!("Bookmarks: {}", list.join(", "));
+                }
             }
             "help" => self.show_help = true,
             "quit" | "q" => self.should_quit = true,

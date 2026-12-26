@@ -67,6 +67,9 @@ mod tests {
         input.push_str(&frame(
             &json!({"seq": 16, "type": "request", "command": "loadedSources", "arguments": {}}),
         ));
+        input.push_str(&frame(
+            &json!({"seq": 19, "type": "request", "command": "modules", "arguments": {}}),
+        ));
         input.push_str(&frame(&json!({"seq": 17, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 1, "condition": "???"}]}})));
         input.push_str(&frame(
             &json!({"seq": 18, "type": "request", "command": "disconnect", "arguments": {}}),
@@ -117,6 +120,12 @@ mod tests {
             .find(|m| m["type"] == "response" && m["command"] == "loadedSources")
             .unwrap();
         assert!(!src_resp["body"]["sources"].as_array().unwrap().is_empty());
+
+        let mod_resp = msgs
+            .iter()
+            .find(|m| m["type"] == "response" && m["command"] == "modules")
+            .unwrap();
+        assert_eq!(mod_resp["body"]["totalModules"], json!(1));
 
         let bad_bp_resp = msgs
             .iter()

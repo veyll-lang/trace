@@ -818,6 +818,24 @@ impl DapServer {
                     DapResponse::ok(seq, req, Some(json!({ "sources": sources }))),
                 )?;
             }
+            "modules" => {
+                let modules = if let Some(session) = &self.session {
+                    let p = session.source_path().display().to_string();
+                    vec![json!({ "id": 1, "name": session.trace().source_file, "path": p })]
+                } else {
+                    Vec::new()
+                };
+                let total = modules.len();
+                let seq = self.next_seq();
+                self.send_response(
+                    writer,
+                    DapResponse::ok(
+                        seq,
+                        req,
+                        Some(json!({ "modules": modules, "totalModules": total })),
+                    ),
+                )?;
+            }
             "disconnect" | "terminate" => {
                 let seq = self.next_seq();
                 self.send_response(writer, DapResponse::ok(seq, req, None))?;

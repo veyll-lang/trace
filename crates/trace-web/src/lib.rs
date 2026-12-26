@@ -176,6 +176,21 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
         let json = serde_json::to_string(&heatmap).unwrap_or_else(|_| "{}".to_string());
         return json_response(json);
     }
+    if url == "/api/stats" {
+        let trace = session.trace();
+        let total_ticks: usize = trace.timelines.iter().map(|t| t.ticks.len()).sum();
+        let verification = verify_trace(trace);
+        let json = serde_json::json!({
+            "timeline_count": trace.timelines.len(),
+            "total_ticks": total_ticks,
+            "pruned_count": trace.pruned.len(),
+            "converged_count": trace.converged.len(),
+            "schema_version": trace.schema_version,
+            "valid": verification.valid,
+        })
+        .to_string();
+        return json_response(json);
+    }
 
     Response::from_string("Not Found").with_status_code(StatusCode(404))
 }
@@ -392,6 +407,13 @@ mod tests {
         assert!(d_json.get("diverging_ticks").is_some());
         let h_resp = route_request(&session, "/api/heatmap");
         assert_eq!(h_resp.status_code(), StatusCode(200));
+        let s_resp = route_request(&session, "/api/stats");
+        assert_eq!(s_resp.status_code(), StatusCode(200));
+        let mut s_body = String::new();
+        std::io::Read::read_to_string(&mut s_resp.into_reader(), &mut s_body).unwrap();
+        let s_json: serde_json::Value = serde_json::from_str(&s_body).unwrap();
+        assert_eq!(s_json["valid"], serde_json::json!(true));
+        assert!(s_json["total_ticks"].as_u64().unwrap() > 0);
     }
 
     #[test]

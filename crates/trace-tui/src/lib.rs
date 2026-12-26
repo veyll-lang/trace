@@ -187,6 +187,22 @@ mod tests {
         app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
         assert_eq!(app.session.cursor().current_tick(), 2);
 
+        // :bookmarks lists active bookmark 'a', then Home/End jump, then X clears
+        app.handle_key(KeyEvent::new(KeyCode::Char(':'), KeyModifiers::NONE));
+        for ch in "bookmarks".chars() {
+            app.handle_key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE));
+        }
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.status_message.contains("Bookmarks: a:#"));
+
+        app.handle_key(KeyEvent::new(KeyCode::Home, KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 0);
+        app.handle_key(KeyEvent::new(KeyCode::End, KeyModifiers::NONE));
+        assert_eq!(
+            app.session.cursor().current_tick(),
+            app.session.cursor().active_timeline().max_tick
+        );
+
         app.handle_key(KeyEvent::new(KeyCode::Char('X'), KeyModifiers::NONE));
         assert!(app.bookmarks.is_empty());
     }
