@@ -1,0 +1,427 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "..\\veyll\\examples\\parallel_consensus.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 9,
+      "max_tick": 3,
+      "final_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5",
+          "values": {
+            "QuorumVotes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5",
+          "values": {
+            "QuorumVotes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "max_tick": 3,
+      "final_hash": "0x3c972c67807218d6fdca34f02f57498722bc78c14deb72d89a1a5e8ac20135c5",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x3c972c67807218d6fdca34f02f57498722bc78c14deb72d89a1a5e8ac20135c5",
+          "values": {
+            "QuorumVotes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "max_tick": 3,
+      "final_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "max_tick": 3,
+      "final_hash": "0x3c972c67807218d6fdca34f02f57498722bc78c14deb72d89a1a5e8ac20135c5",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x3c972c67807218d6fdca34f02f57498722bc78c14deb72d89a1a5e8ac20135c5",
+          "values": {
+            "QuorumVotes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "max_tick": 3,
+      "final_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a",
+          "values": {
+            "QuorumVotes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "max_tick": 3,
+      "final_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5",
+          "values": {
+            "QuorumVotes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "max_tick": 3,
+      "final_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xd91a5de194e9301b323f4b9fc5ebdbf049c9138c5770e196a5fdeaa233a2d5a6",
+          "values": {
+            "QuorumVotes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 8,
+      "constraint_name": "ValidQuorum",
+      "violation_tick": 3,
+      "violation_value": "true"
+    }
+  ],
+  "converged": [
+    {
+      "from": 14,
+      "into": 9,
+      "at_tick": 3,
+      "state_hash": "0xaaa6abe1d1d072290765bfa372505ab08c59ac2327dc226c091caf2ddda731e5"
+    },
+    {
+      "from": 12,
+      "into": 10,
+      "at_tick": 3,
+      "state_hash": "0x3c972c67807218d6fdca34f02f57498722bc78c14deb72d89a1a5e8ac20135c5"
+    },
+    {
+      "from": 13,
+      "into": 11,
+      "at_tick": 3,
+      "state_hash": "0x774dc1af39946e4dca74b41d660b14c7932d5bbbea96a624e3cc19d816fe0f9a"
+    }
+  ]
+}

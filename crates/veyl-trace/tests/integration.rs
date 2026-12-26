@@ -626,3 +626,45 @@ fn test_cli_v080_prove_verify_proof_batch_and_audit() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_cli_v084_parallel_consensus_and_audit_proof_flow() {
+    let ver = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(fixture("parallel_consensus.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(ver.status.success());
+    let vv: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(vv["valid"], json!(true));
+
+    let q = Command::new(bin_path())
+        .args(["query", "--json", "where changed_any"])
+        .arg(fixture("parallel_consensus.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(q.status.success());
+    let qv: Value = serde_json::from_slice(&q.stdout).unwrap();
+    assert!(qv["count"].as_u64().unwrap() > 0);
+
+    let receipt_path = std::env::temp_dir().join("veyl_trace_pc_v084.audit.json");
+    let audit = Command::new(bin_path())
+        .args(["audit", "-o"])
+        .arg(&receipt_path)
+        .arg(fixture("parallel_consensus.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(audit.status.success());
+
+    let audit_ver = Command::new(bin_path())
+        .args(["audit", "--json", "--verify"])
+        .arg(&receipt_path)
+        .arg(fixture("parallel_consensus.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(audit_ver.status.success());
+    let av: Value = serde_json::from_slice(&audit_ver.stdout).unwrap();
+    assert_eq!(av["valid"], json!(true));
+
+    let _ = std::fs::remove_file(&receipt_path);
+}

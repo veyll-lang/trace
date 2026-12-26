@@ -1098,7 +1098,7 @@ dependencies = [
 
 [[package]]
 name = "trace-core"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "blake3",
  "criterion",
@@ -1112,7 +1112,7 @@ dependencies = [
 
 [[package]]
 name = "trace-dap"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -1124,7 +1124,7 @@ dependencies = [
 
 [[package]]
 name = "trace-engine"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "thiserror",
@@ -1133,7 +1133,7 @@ dependencies = [
 
 [[package]]
 name = "trace-tui"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "crossterm",
@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "trace-web"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "serde",
@@ -1198,7 +1198,7 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "veyl-trace"
-version = "0.8.0"
+version = "0.8.4"
 dependencies = [
  "anyhow",
  "clap",
