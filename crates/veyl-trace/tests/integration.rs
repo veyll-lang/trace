@@ -511,3 +511,41 @@ fn test_cli_v070_explain_slice_witness_and_what_if() {
     assert!(md_str.contains("Counterexample Witness"));
     assert!(md_str.contains("Backward Temporal Slice"));
 }
+
+#[test]
+fn test_cli_v074_distributed_commit_and_explain_sarif() {
+    let ver = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(fixture("distributed_commit.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(ver.status.success());
+    let vv: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(vv["valid"], json!(true));
+
+    let sarif = Command::new(bin_path())
+        .args(["explain", "--format", "sarif"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(sarif.status.success());
+    let sv: Value = serde_json::from_slice(&sarif.stdout).unwrap();
+    assert_eq!(sv["version"], json!("2.1.0"));
+    assert_eq!(
+        sv["runs"][0]["results"][0]["ruleId"],
+        json!("VYL-CAUSAL-001")
+    );
+
+    let html_a = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("distributed_commit.vyltrace"))
+        .output()
+        .unwrap();
+    let html_b = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("distributed_commit.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(html_a.status.success());
+    assert_eq!(html_a.stdout, html_b.stdout);
+}

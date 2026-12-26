@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "..\\veyll\\examples\\distributed_commit.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 4,
+      "max_tick": 2,
+      "final_hash": "0x8d67b2c4192d1d44f64e138e04ce7a1cf678641acdd7aa6dafcf084984d377d2",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x7fb2717d9ff1d99f559a4a9f26f1fc0b7df31ebf304fb3b8885a987eaf7762f6",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xad157d44d4dbafc7bd7d0321d024c098b7469f2d7ad60444cabc403ee74e4e00",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x8d67b2c4192d1d44f64e138e04ce7a1cf678641acdd7aa6dafcf084984d377d2",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "max_tick": 2,
+      "final_hash": "0x0306f38f1439bfa4626ec9298a3af52ee5c41e18aa3710c38465f1e29807c27e",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x7fb2717d9ff1d99f559a4a9f26f1fc0b7df31ebf304fb3b8885a987eaf7762f6",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xad157d44d4dbafc7bd7d0321d024c098b7469f2d7ad60444cabc403ee74e4e00",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x0306f38f1439bfa4626ec9298a3af52ee5c41e18aa3710c38465f1e29807c27e",
+          "values": {
+            "Aborted": {
+              "Int": 1
+            },
+            "Approvals": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "max_tick": 2,
+      "final_hash": "0x0306f38f1439bfa4626ec9298a3af52ee5c41e18aa3710c38465f1e29807c27e",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x7fb2717d9ff1d99f559a4a9f26f1fc0b7df31ebf304fb3b8885a987eaf7762f6",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x53f18698ffc0681dd75575ac3e5cfc2ea30fee10c93dfad0215856795a626e55",
+          "values": {
+            "Aborted": {
+              "Int": 1
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x0306f38f1439bfa4626ec9298a3af52ee5c41e18aa3710c38465f1e29807c27e",
+          "values": {
+            "Aborted": {
+              "Int": 1
+            },
+            "Approvals": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "max_tick": 2,
+      "final_hash": "0x53f18698ffc0681dd75575ac3e5cfc2ea30fee10c93dfad0215856795a626e55",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x7fb2717d9ff1d99f559a4a9f26f1fc0b7df31ebf304fb3b8885a987eaf7762f6",
+          "values": {
+            "Aborted": {
+              "Int": 0
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x53f18698ffc0681dd75575ac3e5cfc2ea30fee10c93dfad0215856795a626e55",
+          "values": {
+            "Aborted": {
+              "Int": 1
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x53f18698ffc0681dd75575ac3e5cfc2ea30fee10c93dfad0215856795a626e55",
+          "values": {
+            "Aborted": {
+              "Int": 1
+            },
+            "Approvals": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "participant_vote",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [],
+  "converged": [
+    {
+      "from": 6,
+      "into": 5,
+      "at_tick": 2,
+      "state_hash": "0x0306f38f1439bfa4626ec9298a3af52ee5c41e18aa3710c38465f1e29807c27e"
+    }
+  ]
+}
