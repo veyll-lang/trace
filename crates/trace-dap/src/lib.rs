@@ -154,14 +154,15 @@ mod tests {
         })));
         input.push_str(&frame(&json!({"seq": 3, "type": "request", "command": "dataBreakpointInfo", "arguments": {"name": "Balance"}})));
         input.push_str(&frame(&json!({"seq": 4, "type": "request", "command": "setDataBreakpoints", "arguments": {"breakpoints": [{"dataId": "state:Balance"}]}})));
-        input.push_str(&frame(&json!({"seq": 5, "type": "request", "command": "completions", "arguments": {"text": "Bal"}})));
-        input.push_str(&frame(&json!({"seq": 6, "type": "request", "command": "evaluate", "arguments": {"expression": "delta(Balance)"}})));
+        input.push_str(&frame(&json!({"seq": 5, "type": "request", "command": "setFunctionBreakpoints", "arguments": {"breakpoints": [{"name": "Transfer"}]}})));
+        input.push_str(&frame(&json!({"seq": 6, "type": "request", "command": "completions", "arguments": {"text": "Bal"}})));
+        input.push_str(&frame(&json!({"seq": 7, "type": "request", "command": "evaluate", "arguments": {"expression": "delta(Balance)"}})));
         input.push_str(&frame(
-            &json!({"seq": 7, "type": "request", "command": "restart", "arguments": {}}),
+            &json!({"seq": 8, "type": "request", "command": "restart", "arguments": {}}),
         ));
-        input.push_str(&frame(&json!({"seq": 8, "type": "request", "command": "continue", "arguments": {"threadId": 9}})));
+        input.push_str(&frame(&json!({"seq": 9, "type": "request", "command": "continue", "arguments": {"threadId": 9}})));
         input.push_str(&frame(
-            &json!({"seq": 9, "type": "request", "command": "disconnect", "arguments": {}}),
+            &json!({"seq": 10, "type": "request", "command": "disconnect", "arguments": {}}),
         ));
 
         let mut output = Vec::new();

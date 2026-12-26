@@ -143,10 +143,11 @@ fn render_header(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiApp) {
         Span::styled("│ ", Style::default().fg(BORDER_HAIRLINE)),
         Span::styled(
             format!(
-                "Timeline #{:02} · t={:02}/{:02}",
+                "Timeline #{:02} · t={:02}/{:02} ({:.0}%)",
                 cur.current_timeline_id(),
                 cur.current_tick(),
-                cur.active_timeline().max_tick
+                cur.active_timeline().max_tick,
+                cur.progress_pct()
             ),
             Style::default()
                 .fg(ACCENT_AMBER)

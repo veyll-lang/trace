@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-26
+
+### Added
+- `trace-dap`: Added `supportsFunctionBreakpoints` and `setFunctionBreakpoints` (mapping branch names to `Breakpoint::OnBranch`).
+- `trace-tui`: Added live cursor progress percentage in the header bar.
+- `trace-web`: Added dashed convergence edges (`▲`, `#2CC7D0`) and pruned node markers (`✕`, `#F45B69`) to the SVG bifurcation graph.
+
 ## [0.4.2] - 2026-12-26
 
 ### Added

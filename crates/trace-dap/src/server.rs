@@ -25,6 +25,7 @@ fn sync_breakpoints(
     prune_breakpoints: bool,
     tick_breakpoints: &BTreeMap<i64, TickBreakpoint>,
     data_breakpoints: &BTreeSet<String>,
+    function_breakpoints: &BTreeSet<String>,
 ) {
     session.cursor_mut().clear_breakpoints();
     if prune_breakpoints {
@@ -34,6 +35,11 @@ fn sync_breakpoints(
         session
             .cursor_mut()
             .add_breakpoint(Breakpoint::OnStateChange(name.clone()));
+    }
+    for branch in function_breakpoints {
+        session
+            .cursor_mut()
+            .add_breakpoint(Breakpoint::OnBranch(branch.clone()));
     }
     for (&tick, cfg) in tick_breakpoints {
         if cfg.log_message.is_some() || cfg.hit_condition.is_some() {
@@ -60,6 +66,7 @@ pub struct DapServer {
     prune_breakpoints: bool,
     tick_breakpoints: BTreeMap<i64, TickBreakpoint>,
     data_breakpoints: BTreeSet<String>,
+    function_breakpoints: BTreeSet<String>,
     nested_vars: BTreeMap<u64, StateValue>,
     next_var_ref: u64,
 }
@@ -79,6 +86,7 @@ impl DapServer {
             prune_breakpoints: false,
             tick_breakpoints: BTreeMap::new(),
             data_breakpoints: BTreeSet::new(),
+            function_breakpoints: BTreeSet::new(),
             nested_vars: BTreeMap::new(),
             next_var_ref: 10_000,
         }
@@ -157,6 +165,7 @@ impl DapServer {
             self.prune_breakpoints,
             &self.tick_breakpoints,
             &self.data_breakpoints,
+            &self.function_breakpoints,
         );
         let source_path = session.trace().source_file.clone();
         self.source_index = VylSourceIndex::from_file(Path::new(&source_path))
@@ -180,6 +189,7 @@ impl DapServer {
                             "supportsStepBack": true,
                             "supportsRestartRequest": true,
                             "supportsDataBreakpoints": true,
+                            "supportsFunctionBreakpoints": true,
                             "supportsCompletionsRequest": true,
                             "supportsHitConditionalBreakpoints": true,
                             "supportsLogPoints": true,
@@ -536,6 +546,7 @@ impl DapServer {
                         self.prune_breakpoints,
                         &self.tick_breakpoints,
                         &self.data_breakpoints,
+                        &self.function_breakpoints,
                     );
                 }
                 let seq = self.next_seq();
@@ -598,6 +609,37 @@ impl DapServer {
                         self.prune_breakpoints,
                         &self.tick_breakpoints,
                         &self.data_breakpoints,
+                        &self.function_breakpoints,
+                    );
+                }
+                let seq = self.next_seq();
+                self.send_response(
+                    writer,
+                    DapResponse::ok(seq, req, Some(json!({ "breakpoints": verified }))),
+                )?;
+            }
+            "setFunctionBreakpoints" => {
+                self.function_breakpoints.clear();
+                let mut verified = Vec::new();
+                if let Some(bps) = req.arguments.get("breakpoints").and_then(|v| v.as_array()) {
+                    for bp in bps {
+                        let name = bp.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+                        if name.is_empty() {
+                            verified
+                                .push(json!({ "verified": false, "message": "Empty branch name" }));
+                        } else {
+                            self.function_breakpoints.insert(name.to_string());
+                            verified.push(json!({ "verified": true }));
+                        }
+                    }
+                }
+                if let Some(session) = &mut self.session {
+                    sync_breakpoints(
+                        session,
+                        self.prune_breakpoints,
+                        &self.tick_breakpoints,
+                        &self.data_breakpoints,
+                        &self.function_breakpoints,
                     );
                 }
                 let seq = self.next_seq();
@@ -620,6 +662,7 @@ impl DapServer {
                         self.prune_breakpoints,
                         &self.tick_breakpoints,
                         &self.data_breakpoints,
+                        &self.function_breakpoints,
                     );
                 }
                 let seq = self.next_seq();
