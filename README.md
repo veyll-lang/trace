@@ -18,9 +18,6 @@
 
 <br><br>
 
-  <h1>Veyll Trace</h1>
-  <p><strong>Rewind the timeline.</strong></p>
-
 [Contracts & LTS](docs/CONTRACTS_V1.md) · [Operators Guide](docs/MIGRATION_AND_OPERATORS.md) · [Index Spec](spec/VylTraceIndexSpec.md) · [Security Audit](docs/SECURITY_AUDIT.md) · [WCAG Audit](docs/WCAG_AUDIT.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 </div>
