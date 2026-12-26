@@ -59,6 +59,13 @@ pub enum TraceStreamEvent {
     },
 }
 
+/// Bounded ring-buffer retention policy for live NDJSON streams.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RetentionPolicy {
+    /// Maximum number of ticks retained per timeline (`None` = unbounded).
+    pub max_ticks_per_timeline: Option<usize>,
+}
+
 /// Incremental NDJSON stream ingestor building a canonical `VylTrace`.
 #[derive(Debug, Default)]
 pub struct NdjsonIngestor {
@@ -66,11 +73,24 @@ pub struct NdjsonIngestor {
     pruned: Vec<TracePruned>,
     converged: Vec<TraceConverged>,
     line_no: usize,
+    retention: RetentionPolicy,
+    evicted_ticks: usize,
 }
 
 impl NdjsonIngestor {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn with_retention(retention: RetentionPolicy) -> Self {
+        Self {
+            retention,
+            ..Self::default()
+        }
+    }
+
+    pub fn evicted_ticks(&self) -> usize {
+        self.evicted_ticks
     }
 
     pub fn feed_line(&mut self, line: &str) -> Result<Option<TraceStreamEvent>, TraceError> {
@@ -101,6 +121,13 @@ impl NdjsonIngestor {
                 });
                 entry.root_hash = state_hash.clone();
                 entry.values = states.clone();
+                if let Some(max_ticks) = self.retention.max_ticks_per_timeline {
+                    let cap = max_ticks.max(1);
+                    while ticks.len() > cap {
+                        ticks.pop_first();
+                        self.evicted_ticks += 1;
+                    }
+                }
             }
             TraceStreamEvent::BranchForked {
                 timeline_id,
@@ -151,10 +178,11 @@ impl NdjsonIngestor {
         Ok(Some(event))
     }
 
-    pub fn into_trace(self, source_file: &str) -> VylTrace {
+    /// Take a non-consuming `VylTrace` snapshot of all events ingested so far.
+    pub fn snapshot_trace(&self, source_file: &str) -> VylTrace {
         let mut timelines = Vec::with_capacity(self.timelines.len());
-        for (id, tick_map) in self.timelines {
-            let ticks: Vec<TraceTick> = tick_map.into_values().collect();
+        for (&id, tick_map) in &self.timelines {
+            let ticks: Vec<TraceTick> = tick_map.values().cloned().collect();
             let max_tick = ticks.last().map(|t| t.tick).unwrap_or(0);
             let final_hash = ticks
                 .last()
@@ -172,8 +200,12 @@ impl NdjsonIngestor {
             source_file: source_file.to_string(),
             canonical_float_mode: CANONICAL_FLOAT_MODE.to_string(),
             timelines,
-            pruned: self.pruned,
-            converged: self.converged,
+            pruned: self.pruned.clone(),
+            converged: self.converged.clone(),
         }
+    }
+
+    pub fn into_trace(self, source_file: &str) -> VylTrace {
+        self.snapshot_trace(source_file)
     }
 }

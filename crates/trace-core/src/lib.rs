@@ -37,7 +37,7 @@ pub use model::{
     hash_str_matches, StateHash, StateValue, TraceBranchEvent, TraceConverged, TracePruned,
     TraceTick, TraceTimeline, VylTrace, CANONICAL_FLOAT_MODE, VYLTRACE_SCHEMA_VERSION,
 };
-pub use ndjson::{NdjsonIngestor, TraceStreamEvent};
+pub use ndjson::{NdjsonIngestor, RetentionPolicy, TraceStreamEvent};
 pub use query::{execute_query, QueryHit, QueryResult};
 pub use watch::{eval_watch_display, eval_watch_expr, resolve_value_path};
 
@@ -499,5 +499,21 @@ mod tests {
 
         let _ = std::fs::remove_file(&trace_path);
         let _ = std::fs::remove_file(&idx_path);
+    }
+
+    #[test]
+    fn test_v030_ring_buffer_retention_policy() {
+        let full = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let ndjson = export_trace(&full, ExportFormat::Ndjson);
+
+        let mut ing = NdjsonIngestor::with_retention(RetentionPolicy {
+            max_ticks_per_timeline: Some(2),
+        });
+        for line in ndjson.lines() {
+            ing.feed_line(line).unwrap();
+        }
+        assert!(ing.evicted_ticks() > 0);
+        let snap = ing.snapshot_trace(&full.source_file);
+        assert!(snap.timelines.iter().all(|tl| tl.ticks.len() <= 2));
     }
 }
