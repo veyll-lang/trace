@@ -1,24 +1,46 @@
 use crate::protocol::{DapEvent, DapRequest, DapResponse};
+use crate::source_map::VylSourceIndex;
 use crate::transport::{read_dap_message, write_dap_message};
 use anyhow::Result;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Write};
 use std::path::Path;
-use trace_core::{eval_watch_expr, execute_query, parse_breakpoint, Breakpoint, StateValue};
+use trace_core::{
+    compute_deltas, eval_watch_expr, execute_query, parse_breakpoint, Breakpoint, StateValue,
+};
 use trace_engine::TraceSession;
+
+/// Tick/line breakpoint configuration including optional condition, hit count, and logpoint message.
+#[derive(Debug, Clone, Default)]
+pub struct TickBreakpoint {
+    pub condition: Option<String>,
+    pub hit_condition: Option<usize>,
+    pub log_message: Option<String>,
+    pub hit_count: usize,
+}
 
 fn sync_breakpoints(
     session: &mut TraceSession,
     prune_breakpoints: bool,
-    tick_breakpoints: &BTreeMap<i64, Option<String>>,
+    tick_breakpoints: &BTreeMap<i64, TickBreakpoint>,
+    data_breakpoints: &BTreeSet<String>,
 ) {
     session.cursor_mut().clear_breakpoints();
     if prune_breakpoints {
         session.cursor_mut().add_breakpoint(Breakpoint::OnPrune);
     }
-    for (&tick, cond) in tick_breakpoints {
-        if let Some(expr) = cond {
+    for name in data_breakpoints {
+        session
+            .cursor_mut()
+            .add_breakpoint(Breakpoint::OnStateChange(name.clone()));
+    }
+    for (&tick, cfg) in tick_breakpoints {
+        if cfg.log_message.is_some() || cfg.hit_condition.is_some() {
+            // Handled explicitly in step-by-step continue/reverseContinue loop.
+            continue;
+        }
+        if let Some(expr) = &cfg.condition {
             if let Ok(bp) = parse_breakpoint(expr) {
                 session.cursor_mut().add_breakpoint(bp);
                 continue;
@@ -33,9 +55,11 @@ fn sync_breakpoints(
 /// Debug Adapter Protocol (DAP) server for Veyll Trace.
 pub struct DapServer {
     session: Option<TraceSession>,
+    source_index: Option<VylSourceIndex>,
     seq: u64,
     prune_breakpoints: bool,
-    tick_breakpoints: BTreeMap<i64, Option<String>>,
+    tick_breakpoints: BTreeMap<i64, TickBreakpoint>,
+    data_breakpoints: BTreeSet<String>,
     nested_vars: BTreeMap<u64, StateValue>,
     next_var_ref: u64,
 }
@@ -50,9 +74,11 @@ impl DapServer {
     pub fn new() -> Self {
         Self {
             session: None,
+            source_index: None,
             seq: 1,
             prune_breakpoints: false,
             tick_breakpoints: BTreeMap::new(),
+            data_breakpoints: BTreeSet::new(),
             nested_vars: BTreeMap::new(),
             next_var_ref: 10_000,
         }
@@ -110,6 +136,36 @@ impl DapServer {
         Ok(())
     }
 
+    fn open_session_for_path(
+        &mut self,
+        program: &str,
+        timeline: Option<u64>,
+        tick: Option<i64>,
+    ) -> Result<u64> {
+        let mut session = TraceSession::open_file(Path::new(program))?;
+        if let Some(tl) = timeline {
+            session.cursor_mut().switch_timeline(tl)?;
+        }
+        if let Some(t) = tick {
+            session.cursor_mut().goto_tick(t)?;
+        }
+        for cfg in self.tick_breakpoints.values_mut() {
+            cfg.hit_count = 0;
+        }
+        sync_breakpoints(
+            &mut session,
+            self.prune_breakpoints,
+            &self.tick_breakpoints,
+            &self.data_breakpoints,
+        );
+        let source_path = session.trace().source_file.clone();
+        self.source_index = VylSourceIndex::from_file(Path::new(&source_path))
+            .or_else(|| VylSourceIndex::from_file(Path::new(program)));
+        let tl_id = session.cursor().current_timeline_id();
+        self.session = Some(session);
+        Ok(tl_id)
+    }
+
     fn handle_request<W: Write>(&mut self, req: &DapRequest, writer: &mut W) -> Result<bool> {
         match req.command.as_str() {
             "initialize" => {
@@ -122,9 +178,15 @@ impl DapServer {
                         Some(json!({
                             "supportsConfigurationDoneRequest": true,
                             "supportsStepBack": true,
+                            "supportsRestartRequest": true,
+                            "supportsDataBreakpoints": true,
+                            "supportsCompletionsRequest": true,
+                            "supportsHitConditionalBreakpoints": true,
+                            "supportsLogPoints": true,
                             "supportsConditionalBreakpoints": true,
                             "supportsEvaluateForHovers": true,
                             "supportsExceptionInfoRequest": true,
+                            "supportsLoadedSourcesRequest": true,
                             "exceptionBreakpointFilters": [
                                 {
                                     "filter": "prune",
@@ -137,36 +199,71 @@ impl DapServer {
                 )?;
                 self.send_event(writer, "initialized", None)?;
             }
-            "launch" => {
+            "launch" | "attach" => {
                 let program = req
                     .arguments
                     .get("program")
+                    .or_else(|| req.arguments.get("traceFile"))
                     .and_then(|v| v.as_str())
                     .unwrap_or("");
                 if program.is_empty() {
                     let seq = self.next_seq();
                     self.send_response(
                         writer,
-                        DapResponse::err(seq, req, "Missing `arguments.program` path"),
+                        DapResponse::err(
+                            seq,
+                            req,
+                            "Missing `arguments.program` or `traceFile` path",
+                        ),
                     )?;
                     return Ok(false);
                 }
-                match TraceSession::open_file(Path::new(program)) {
-                    Ok(mut session) => {
-                        sync_breakpoints(
-                            &mut session,
-                            self.prune_breakpoints,
-                            &self.tick_breakpoints,
-                        );
-                        let tl_id = session.cursor().current_timeline_id();
-                        self.session = Some(session);
+                let timeline = req.arguments.get("timeline").and_then(|v| v.as_u64());
+                let tick = req.arguments.get("tick").and_then(|v| v.as_i64());
+                match self.open_session_for_path(program, timeline, tick) {
+                    Ok(tl_id) => {
+                        let seq = self.next_seq();
+                        self.send_response(writer, DapResponse::ok(seq, req, None))?;
+                        let reason = if req.command == "attach" {
+                            "attach"
+                        } else {
+                            "entry"
+                        };
+                        self.send_event(
+                            writer,
+                            "stopped",
+                            Some(json!({
+                                "reason": reason,
+                                "threadId": tl_id,
+                                "allThreadsStopped": true
+                            })),
+                        )?;
+                    }
+                    Err(e) => {
+                        let seq = self.next_seq();
+                        self.send_response(writer, DapResponse::err(seq, req, e.to_string()))?;
+                    }
+                }
+            }
+            "restart" => {
+                let Some(session) = &self.session else {
+                    let seq = self.next_seq();
+                    self.send_response(
+                        writer,
+                        DapResponse::err(seq, req, "No active trace session to restart"),
+                    )?;
+                    return Ok(false);
+                };
+                let program = session.source_path().display().to_string();
+                match self.open_session_for_path(&program, None, None) {
+                    Ok(tl_id) => {
                         let seq = self.next_seq();
                         self.send_response(writer, DapResponse::ok(seq, req, None))?;
                         self.send_event(
                             writer,
                             "stopped",
                             Some(json!({
-                                "reason": "entry",
+                                "reason": "restart",
                                 "threadId": tl_id,
                                 "allThreadsStopped": true
                             })),
@@ -181,6 +278,24 @@ impl DapServer {
             "configurationDone" => {
                 let seq = self.next_seq();
                 self.send_response(writer, DapResponse::ok(seq, req, None))?;
+            }
+            "pause" => {
+                let tl_id = self
+                    .session
+                    .as_ref()
+                    .map(|s| s.cursor().current_timeline_id())
+                    .unwrap_or(1);
+                let seq = self.next_seq();
+                self.send_response(writer, DapResponse::ok(seq, req, None))?;
+                self.send_event(
+                    writer,
+                    "stopped",
+                    Some(json!({
+                        "reason": "pause",
+                        "threadId": tl_id,
+                        "allThreadsStopped": true
+                    })),
+                )?;
             }
             "threads" => {
                 let Some(session) = &self.session else {
@@ -227,12 +342,30 @@ impl DapServer {
                         let _ = session.cursor_mut().switch_timeline(tid);
                     }
                 }
-                let source_path = session.source_path().display().to_string();
+                let source_path = self
+                    .source_index
+                    .as_ref()
+                    .map(|s| s.source_path.clone())
+                    .unwrap_or_else(|| session.source_path().display().to_string());
                 let tl = session.cursor().active_timeline();
                 let cur_idx = session.cursor().current_idx();
                 let mut frames = Vec::new();
                 for idx in (0..=cur_idx).rev() {
                     if let Some(tk) = tl.ticks.get(idx) {
+                        let changed_keys: Vec<String> = if idx > 0 {
+                            compute_deltas(&tl.ticks[idx - 1].values, &tk.values)
+                                .into_iter()
+                                .map(|d| d.state)
+                                .collect()
+                        } else {
+                            Vec::new()
+                        };
+                        let (line, column) = self
+                            .source_index
+                            .as_ref()
+                            .and_then(|si| si.resolve_tick_span(tk, &changed_keys))
+                            .map(|sp| (sp.line as i64, sp.column as i64))
+                            .unwrap_or((tk.tick + 1, 1));
                         let event_tag = tk
                             .branch_event
                             .as_ref()
@@ -242,8 +375,8 @@ impl DapServer {
                             "id": idx + 1,
                             "name": format!("t={:02} (#{:02}){}", tk.tick, tl.id, event_tag),
                             "source": { "name": source_path, "path": source_path },
-                            "line": tk.tick + 1,
-                            "column": 1
+                            "line": line,
+                            "column": column
                         }));
                     }
                 }
@@ -351,61 +484,10 @@ impl DapServer {
                 )?;
             }
             "continue" => {
-                let Some(session) = &mut self.session else {
-                    let seq = self.next_seq();
-                    self.send_response(
-                        writer,
-                        DapResponse::err(seq, req, "No active trace session"),
-                    )?;
-                    return Ok(false);
-                };
-                let moves = session.cursor_mut().continue_forward();
-                let hit = moves
-                    .last()
-                    .and_then(|m| m.breakpoint_hit.as_ref())
-                    .is_some();
-                let tl_id = session.cursor().current_timeline_id();
-                let seq = self.next_seq();
-                self.send_response(
-                    writer,
-                    DapResponse::ok(seq, req, Some(json!({ "allThreadsContinued": true }))),
-                )?;
-                self.send_event(
-                    writer,
-                    "stopped",
-                    Some(json!({
-                        "reason": if hit { "breakpoint" } else { "step" },
-                        "threadId": tl_id,
-                        "allThreadsStopped": true
-                    })),
-                )?;
+                self.run_until_stop(true, req, writer)?;
             }
             "reverseContinue" => {
-                let Some(session) = &mut self.session else {
-                    let seq = self.next_seq();
-                    self.send_response(
-                        writer,
-                        DapResponse::err(seq, req, "No active trace session"),
-                    )?;
-                    return Ok(false);
-                };
-                let moves = session.cursor_mut().reverse_continue();
-                let hit = moves
-                    .last()
-                    .and_then(|m| m.breakpoint_hit.as_ref())
-                    .is_some();
-                let tl_id = session.cursor().current_timeline_id();
-                let seq = self.next_seq();
-                self.send_response(writer, DapResponse::ok(seq, req, None))?;
-                self.send_event(
-                    writer,
-                    "stopped",
-                    Some(json!({
-                        "reason": if hit { "breakpoint" } else { "step" },
-                        "threadId": tl_id,
-                        "allThreadsStopped": true
-                    })),
-                )?;
+                self.run_until_stop(false, req, writer)?;
             }
             "setBreakpoints" => {
                 self.tick_breakpoints.clear();
@@ -427,13 +509,96 @@ impl DapServer {
                                 continue;
                             }
                         }
+                        let hit_condition = bp
+                            .get("hitCondition")
+                            .and_then(|v| v.as_str())
+                            .and_then(|s| s.trim().parse::<usize>().ok());
+                        let log_message = bp
+                            .get("logMessage")
+                            .and_then(|v| v.as_str())
+                            .map(str::to_string);
                         let tick = (line - 1).max(0);
-                        self.tick_breakpoints.insert(tick, cond);
+                        self.tick_breakpoints.insert(
+                            tick,
+                            TickBreakpoint {
+                                condition: cond,
+                                hit_condition,
+                                log_message,
+                                hit_count: 0,
+                            },
+                        );
                         verified.push(json!({ "verified": true, "line": line }));
                     }
                 }
                 if let Some(session) = &mut self.session {
-                    sync_breakpoints(session, self.prune_breakpoints, &self.tick_breakpoints);
+                    sync_breakpoints(
+                        session,
+                        self.prune_breakpoints,
+                        &self.tick_breakpoints,
+                        &self.data_breakpoints,
+                    );
+                }
+                let seq = self.next_seq();
+                self.send_response(
+                    writer,
+                    DapResponse::ok(seq, req, Some(json!({ "breakpoints": verified }))),
+                )?;
+            }
+            "dataBreakpointInfo" => {
+                let name = req
+                    .arguments
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                let seq = self.next_seq();
+                if name.is_empty() {
+                    self.send_response(
+                        writer,
+                        DapResponse::ok(
+                            seq,
+                            req,
+                            Some(json!({ "dataId": null, "description": "No state variable selected" })),
+                        ),
+                    )?;
+                } else {
+                    self.send_response(
+                        writer,
+                        DapResponse::ok(
+                            seq,
+                            req,
+                            Some(json!({
+                                "dataId": format!("state:{name}"),
+                                "description": format!("Break on state '{name}' mutation"),
+                                "accessTypes": ["write"],
+                                "canPersist": true
+                            })),
+                        ),
+                    )?;
+                }
+            }
+            "setDataBreakpoints" => {
+                self.data_breakpoints.clear();
+                let mut verified = Vec::new();
+                if let Some(bps) = req.arguments.get("breakpoints").and_then(|v| v.as_array()) {
+                    for bp in bps {
+                        let raw_id = bp.get("dataId").and_then(|v| v.as_str()).unwrap_or("");
+                        let name = raw_id.strip_prefix("state:").unwrap_or(raw_id).trim();
+                        if name.is_empty() {
+                            verified.push(json!({ "verified": false, "message": "Empty dataId" }));
+                        } else {
+                            self.data_breakpoints.insert(name.to_string());
+                            verified.push(json!({ "verified": true }));
+                        }
+                    }
+                }
+                if let Some(session) = &mut self.session {
+                    sync_breakpoints(
+                        session,
+                        self.prune_breakpoints,
+                        &self.tick_breakpoints,
+                        &self.data_breakpoints,
+                    );
                 }
                 let seq = self.next_seq();
                 self.send_response(
@@ -450,10 +615,57 @@ impl DapServer {
                     .unwrap_or_default();
                 self.prune_breakpoints = filters.iter().any(|f| f.as_str() == Some("prune"));
                 if let Some(session) = &mut self.session {
-                    sync_breakpoints(session, self.prune_breakpoints, &self.tick_breakpoints);
+                    sync_breakpoints(
+                        session,
+                        self.prune_breakpoints,
+                        &self.tick_breakpoints,
+                        &self.data_breakpoints,
+                    );
                 }
                 let seq = self.next_seq();
                 self.send_response(writer, DapResponse::ok(seq, req, None))?;
+            }
+            "completions" => {
+                let prefix = req
+                    .arguments
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim();
+                let mut targets = Vec::new();
+                if let Some(session) = &self.session {
+                    if let Some(snap) = session.cursor().current_snapshot() {
+                        for k in snap.values.keys() {
+                            if prefix.is_empty() || k.starts_with(prefix) {
+                                targets.push(json!({ "label": k, "type": "variable" }));
+                            }
+                        }
+                    }
+                }
+                for (fn_name, kind) in [
+                    ("delta(", "function"),
+                    ("abs(", "function"),
+                    ("min(", "function"),
+                    ("max(", "function"),
+                    ("len(", "function"),
+                    ("clamp(", "function"),
+                    ("round(", "function"),
+                    ("where ", "keyword"),
+                    ("pruned", "keyword"),
+                    ("converged", "keyword"),
+                    ("between t=", "keyword"),
+                    ("changed(", "keyword"),
+                    ("is_empty(", "keyword"),
+                ] {
+                    if prefix.is_empty() || fn_name.starts_with(prefix) {
+                        targets.push(json!({ "label": fn_name, "type": kind }));
+                    }
+                }
+                let seq = self.next_seq();
+                self.send_response(
+                    writer,
+                    DapResponse::ok(seq, req, Some(json!({ "targets": targets }))),
+                )?;
             }
             "evaluate" => {
                 let expr = req
@@ -544,6 +756,93 @@ impl DapServer {
             }
         }
         Ok(false)
+    }
+
+    fn run_until_stop<W: Write>(
+        &mut self,
+        forward: bool,
+        req: &DapRequest,
+        writer: &mut W,
+    ) -> Result<()> {
+        if self.session.is_none() {
+            let seq = self.next_seq();
+            self.send_response(
+                writer,
+                DapResponse::err(seq, req, "No active trace session"),
+            )?;
+            return Ok(());
+        }
+
+        let seq = self.next_seq();
+        let body = if forward {
+            Some(json!({ "allThreadsContinued": true }))
+        } else {
+            None
+        };
+        self.send_response(writer, DapResponse::ok(seq, req, body))?;
+
+        let mut hit_bp = false;
+        let mut log_outputs = Vec::new();
+        let tl_id;
+
+        {
+            let session = self.session.as_mut().unwrap();
+            loop {
+                let mv = if forward {
+                    session.cursor_mut().step_forward()
+                } else {
+                    session.cursor_mut().step_back()
+                };
+                let Some(mv) = mv else {
+                    break;
+                };
+                if mv.breakpoint_hit.is_some() {
+                    hit_bp = true;
+                    break;
+                }
+                if let Some(cfg) = self.tick_breakpoints.get_mut(&mv.to_tick) {
+                    if let Some(tmpl) = &cfg.log_message {
+                        let rendered = interpolate_log_message(
+                            tmpl,
+                            session.cursor().active_timeline(),
+                            session.cursor().current_idx(),
+                        );
+                        log_outputs.push(rendered);
+                        continue;
+                    }
+                    if let Some(req_hits) = cfg.hit_condition {
+                        cfg.hit_count += 1;
+                        if cfg.hit_count >= req_hits {
+                            hit_bp = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            tl_id = session.cursor().current_timeline_id();
+        }
+
+        for msg in log_outputs {
+            self.send_event(
+                writer,
+                "output",
+                Some(json!({
+                    "category": "console",
+                    "output": format!("{msg}\n")
+                })),
+            )?;
+        }
+
+        self.send_event(
+            writer,
+            "stopped",
+            Some(json!({
+                "reason": if hit_bp { "breakpoint" } else { "step" },
+                "threadId": tl_id,
+                "allThreadsStopped": true
+            })),
+        )?;
+        Ok(())
     }
 
     fn register_var(&mut self, val: &StateValue) -> u64 {
@@ -699,4 +998,35 @@ impl DapServer {
         }
         "<undefined>".to_string()
     }
+}
+
+fn interpolate_log_message(
+    tmpl: &str,
+    timeline: &trace_core::TraceTimeline,
+    cursor_idx: usize,
+) -> String {
+    let mut out = String::new();
+    let mut rest = tmpl;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after_open = &rest[open + 1..];
+        if let Some(close) = after_open.find('}') {
+            let expr = after_open[..close].trim();
+            match eval_watch_expr(timeline, cursor_idx, expr) {
+                Ok(v) => out.push_str(&v.display_string()),
+                Err(_) => {
+                    out.push('{');
+                    out.push_str(expr);
+                    out.push('}');
+                }
+            }
+            rest = &after_open[close + 1..];
+        } else {
+            out.push('{');
+            rest = after_open;
+            break;
+        }
+    }
+    out.push_str(rest);
+    out
 }
