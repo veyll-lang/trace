@@ -336,6 +336,28 @@ fn test_cli_v044_unified_diff_and_sarif_properties() {
 }
 
 #[test]
+fn test_cli_v054_json_diff_export_and_verified_escrow() {
+    let ver = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(fixture("verified_escrow.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(ver.status.success());
+    let vv: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(vv["valid"], json!(true));
+
+    let jdiff = Command::new(bin_path())
+        .args(["export", "--format", "json-diff"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(jdiff.status.success());
+    let out_str = String::from_utf8_lossy(&jdiff.stdout);
+    assert!(out_str.contains("\"from_tick\":0"));
+    assert!(out_str.contains("\"to_tick\":1"));
+}
+
+#[test]
 fn test_cli_v030_compress_zst_and_indexed_seek() {
     let zst_path = std::env::temp_dir().join("veyl_trace_cli_test.vyltrace.zst");
     let comp = Command::new(bin_path())

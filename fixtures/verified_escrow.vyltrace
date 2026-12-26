@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\verified_escrow.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 2,
+      "max_tick": 1,
+      "final_hash": "0xe603db54cd52e6fc277f512fff578455b781faf70aac8c71f80fe1c34f5d4385",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x4761c13240561c84bc0c82c6fcc1ff2e89b8113955733f7ec4e142e5355f23cf",
+          "values": {
+            "Escrow": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xe603db54cd52e6fc277f512fff578455b781faf70aac8c71f80fe1c34f5d4385",
+          "values": {
+            "Escrow": {
+              "Int": 975
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "max_tick": 1,
+      "final_hash": "0x4761c13240561c84bc0c82c6fcc1ff2e89b8113955733f7ec4e142e5355f23cf",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x4761c13240561c84bc0c82c6fcc1ff2e89b8113955733f7ec4e142e5355f23cf",
+          "values": {
+            "Escrow": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x4761c13240561c84bc0c82c6fcc1ff2e89b8113955733f7ec4e142e5355f23cf",
+          "values": {
+            "Escrow": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [],
+  "converged": []
+}
