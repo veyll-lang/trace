@@ -32,7 +32,7 @@ Official temporal debugger, time-travel inspector, and deterministic replay engi
 | `trace-dap` | Full `Content-Length` JSON-RPC DAP server (`veyl-trace-dap`) |
 | `trace-tui` | Keyboard-driven Ratatui terminal debugger |
 | `trace-web` | Offline zero-CDN local HTTP inspector (`127.0.0.1:7410`) |
-| `veyl-trace` | Unified CLI binary (`inspect`, `verify`, `diff`, `query`, `tui`, `serve`, `dap`, `export`) |
+| `veyl-trace` | Unified CLI binary (`inspect`, `verify`, `diff`, `query`, `tui`, `serve`, `dap`, `export`, `index`, `compress`) |
 
 ---
 
@@ -56,8 +56,14 @@ veyl-trace diff left.vyltrace right.vyltrace
 veyl-trace tui fixtures/ledger.vyltrace
 veyl-trace serve --port 7410 fixtures/ledger.vyltrace
 
-# Export Graphviz DOT, Mermaid, NDJSON, or CSV
+# Export Graphviz DOT, Mermaid, NDJSON, CSV, or Markdown
 veyl-trace export --format mermaid fixtures/ledger.vyltrace
+
+# Build O(log T) binary checkpoint index and compress to .vyltrace.zst
+veyl-trace index fixtures/ledger.vyltrace
+veyl-trace inspect --indexed --timeline 9 --tick 1 fixtures/ledger.vyltrace
+veyl-trace compress fixtures/ledger.vyltrace
+veyl-trace verify fixtures/ledger.vyltrace.zst
 ```
 
 ---

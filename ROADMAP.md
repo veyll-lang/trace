@@ -15,8 +15,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | :--- | :--- | :--- |
 | **0.1.0** | Completed | Core 6-crate workspace, `.vyltrace` v1.0.0 + `0.3`/`0.3.0` loader, BLAKE3 Merkle verifier, $O(1)$ bidirectional cursor, CLI, DAP, TUI, offline Web inspector |
 | **0.2.0** | Completed | Rich temporal query language, composite watch expressions, multi-timeline diffing, CI SARIF/JUnit exports |
-| **0.3.0** | Next | Live non-blocking NDJSON streaming, memory-mapped million-tick `.vyltrace` reader, compressed `.vyltrace.zst` bundles |
-| **0.4.0** | Planned | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
+| **0.3.0** | Completed | Live non-blocking NDJSON streaming, ring-buffer retention, binary `.vyltrace.idx` checkpoint index, `.vyltrace.zst` bundles |
+| **0.4.0** | Next | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
 | **0.5.0** | Planned | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
 | **0.6.0** | Planned | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
 | **0.7.0** | Planned | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
@@ -49,13 +49,13 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **CI & Compliance Exporters:** Deterministic SARIF v2.1.0 and JUnit XML outputs (`--format sarif|junit`) for `verify` and `query`
 - [x] **Quick Browser Launch:** Added `--open` to `veyl-trace serve` to open the offline web inspector automatically
 
-### 0.3.0 — Live Streaming Engine & Large-Trace Scalability
+### 0.3.0 — Live Streaming Engine & Large-Trace Scalability (Completed)
 
-- [ ] **Incremental Live Attachment:** Non-blocking streaming reader over `veyl debug --stream-json` allowing inspection, stepping, and querying while long-running `.vyl` executions are still in progress
-- [ ] **Ring-Buffer & Retention Policy:** `--max-ticks` and bounded eviction mode for long-running `--stream-json` sessions so memory stays bounded during continuous runs
-- [ ] **Million-Tick Scalability:** Indexed/memory-mapped `.vyltrace` reader with lazy tick materialization and $O(\log T)$ checkpoint seeking so multi-million-tick traces open in `< 50ms`
-- [ ] **Checkpoint Index Format Spec:** Document the binary sidecar (`.vyltrace.idx`) or embedded trailer index layout so `veyl` and `trace` stay in lockstep
-- [ ] **Compressed Replay Bundles:** Transparent Zstandard-compressed `.vyltrace.zst` support while preserving identical BLAKE3 Merkle roots and deterministic JSON serialization
+- [x] **Incremental Live Attachment:** Non-blocking `LiveStreamHandle` streaming reader over `veyl debug --stream-json` allowing inspection and snapshot queries while `.vyl` executions are in progress
+- [x] **Ring-Buffer & Retention Policy:** `RetentionPolicy` (`--max-ticks`) and bounded eviction mode for long-running `--stream-json` and large-trace sessions
+- [x] **Million-Tick Scalability:** Single-pass `TraceIndex` and lazy `IndexedTraceReader` with $O(\log T)$ binary-search checkpoint seeking and direct single-tick byte-offset reads (`veyl-trace inspect --indexed`)
+- [x] **Checkpoint Index Format Spec:** Documented the frozen `VYLIDX01` `.vyltrace.idx` binary sidecar layout in [spec/VylTraceIndexSpec.md](spec/VylTraceIndexSpec.md)
+- [x] **Compressed Replay Bundles:** Transparent Zstandard-compressed `.vyltrace.zst` support (`veyl-trace compress`, `VylTrace::from_file`/`save_file`) preserving identical BLAKE3 Merkle roots
 
 ### 0.4.0 — Full DAP Parity & Editor Ecosystem Integration
 

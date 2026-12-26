@@ -5,6 +5,14 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- `trace-core::model`: Transparent Zstandard `.vyltrace.zst` compression/decompression (`to_zstd_bytes`, `from_zstd_bytes`, `save_file`, `from_file` magic-byte detection).
+- `trace-core::indexed` & `spec/VylTraceIndexSpec.md`: Frozen `VYLIDX01` binary checkpoint sidecar format (`.vyltrace.idx`), single-pass `TraceIndex::build_from_file`, and $O(\log T)$ lazy `IndexedTraceReader`.
+- `trace-core::ndjson` & `trace-engine`: `RetentionPolicy` (`--max-ticks`) bounded ring-buffer eviction and non-blocking `LiveStreamHandle` over `veyl debug --stream-json`.
+- `veyl-trace`: Added `index`, `compress`, `inspect --indexed`, and `--max-ticks` on `inspect` and `tui`.
+
 ## [0.2.4] - 2026-12-26
 
 ### Added
