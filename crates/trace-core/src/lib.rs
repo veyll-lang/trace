@@ -805,4 +805,25 @@ mod tests {
         assert!(!verify_audit_receipt(&receipt, Some(&path)).unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn test_v081_watch_string_helpers_and_changed_any() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "starts_with(to_str(Balance), \"10\")").unwrap(),
+            StateValue::Bool(true)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "ends_with(to_str(Balance), \"00\")").unwrap(),
+            StateValue::Bool(true)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "contains(to_str(Balance), \"00\")").unwrap(),
+            StateValue::Bool(true)
+        );
+
+        let q = execute_query(&trace, "where changed_any").unwrap();
+        assert!(q.count > 0);
+    }
 }

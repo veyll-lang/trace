@@ -1,4 +1,5 @@
 use crate::breakpoint::{eval_cmp, parse_comparison, strip_prefix_ci, CmpOp};
+use crate::cursor::compute_deltas;
 use crate::error::TraceError;
 use crate::model::{hash_str_matches, StateValue, TraceTimeline, VylTrace};
 use crate::watch::{eval_watch_expr, resolve_value_path};
@@ -32,6 +33,7 @@ enum BoolNode {
     Not(Box<BoolNode>),
     BetweenTicks(i64, i64),
     Changed(String),
+    ChangedAny,
     IsEmpty(String),
     NotEmpty(String),
     IsFinal,
@@ -615,6 +617,10 @@ fn parse_predicate_atom(atom: &str, full_expr: &str) -> Result<BoolNode, TraceEr
         return Ok(BoolNode::HasBranch);
     }
 
+    if trimmed.eq_ignore_ascii_case("changed_any") {
+        return Ok(BoolNode::ChangedAny);
+    }
+
     if let Some(rest) = strip_prefix_ci(trimmed, "not_empty(") {
         let inner = rest.strip_suffix(')').ok_or_else(|| {
             TraceError::InvalidQuery(
@@ -737,6 +743,12 @@ fn eval_bool_node(node: &BoolNode, timeline: &TraceTimeline, idx: usize) -> bool
             let prev = resolve_value_path(&timeline.ticks[idx - 1].values, path);
             let curr = resolve_value_path(&timeline.ticks[idx].values, path);
             prev != curr
+        }
+        BoolNode::ChangedAny => {
+            if idx == 0 {
+                return false;
+            }
+            !compute_deltas(&timeline.ticks[idx - 1].values, &timeline.ticks[idx].values).is_empty()
         }
         BoolNode::IsEmpty(path) => match resolve_value_path(&timeline.ticks[idx].values, path) {
             None => true,

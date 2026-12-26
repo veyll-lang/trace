@@ -419,6 +419,9 @@ impl<'a> ExprParser<'a> {
                         | "to_str"
                         | "avg"
                         | "neg"
+                        | "contains"
+                        | "starts_with"
+                        | "ends_with"
                 ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
@@ -756,6 +759,34 @@ impl<'a> ExprParser<'a> {
                         "avg() requires numeric arguments".to_string(),
                     )),
                 }
+            }
+            "contains" | "starts_with" | "ends_with" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        format!("expected ',' in {name}(a, b)"),
+                    ));
+                }
+                let arg2 = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        format!("expected ')' after {name}(a, b)"),
+                    ));
+                }
+                let res = match (name, &arg1, &arg2) {
+                    ("starts_with", a, b) => a.display_string().starts_with(&b.display_string()),
+                    ("ends_with", a, b) => a.display_string().ends_with(&b.display_string()),
+                    ("contains", StateValue::List(items), needle)
+                    | ("contains", StateValue::Tuple(items), needle) => items.contains(needle),
+                    ("contains", StateValue::Map(map), needle)
+                    | ("contains", StateValue::Struct { fields: map, .. }, needle) => {
+                        map.contains_key(&needle.display_string())
+                    }
+                    ("contains", a, b) => a.display_string().contains(&b.display_string()),
+                    _ => false,
+                };
+                Ok(StateValue::Bool(res))
             }
             "len" => {
                 if !matches!(self.next(), Some(ExprToken::RParen)) {
