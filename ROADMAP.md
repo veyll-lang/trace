@@ -17,8 +17,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.2.0** | Completed | Rich temporal query language, composite watch expressions, multi-timeline diffing, CI SARIF/JUnit exports |
 | **0.3.0** | Completed | Live non-blocking NDJSON streaming, ring-buffer retention, binary `.vyltrace.idx` checkpoint index, `.vyltrace.zst` bundles |
 | **0.4.0** | Completed | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
-| **0.5.0** | Next | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
-| **0.6.0** | Planned | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
+| **0.5.0** | Completed | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
+| **0.6.0** | Next | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
 | **0.7.0** | Planned | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
 | **0.8.0** | Planned | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
 | **0.9.0** | Planned | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
@@ -66,14 +66,14 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Logpoints & Hit Counts:** Non-stopping trace logpoints (`output` console events) and hit-count conditions (`hitCondition >= N`) in `trace-dap`
 - [x] **Editor Presets:** Launch/attach presets and capability manifest in [editors/](editors/README.md) for VS Code (`veyll-lang/vscode`), Neovim (`nvim-dap`), and Prism (`veyll-lang/prism`)
 
-### 0.5.0 — Advanced TUI Workbench (`trace-tui`)
+### 0.5.0 — Advanced TUI Workbench (`trace-tui`) (Completed)
 
-- [ ] **Side-by-Side Timeline Diff Pane:** Synchronized dual-timeline cursor mode reusing the `0.2.0` diff/watch engine to highlight state divergence and hash mismatches inline
-- [ ] **Collapsible Composite Value Tree:** Expand/collapse `Struct`, `Enum`, `Map`, `List`, and `Tuple` values at `(timeline_id, t)`
-- [ ] **Constraint-Plane Matrix:** Dedicated pane showing every declared `constraint`/`invariant` across ticks `0..T` with `●`/`▲`/`✕` markers
-- [ ] **Command Palette & Keybinding Help (`?`):** Quick discoverability overlay for bookmarks (`m`/`'`), search-hit jumping (`n`/`N`), and pane switching
-- [ ] **Clipboard & Snapshot Export:** Copy the current `(timeline_id, t)` state snapshot or diff as JSON or Markdown directly from the TUI
-- [ ] **Navigation Polish:** Persistent tick bookmarks (`m`/`'`), search-hit jumping (`n`/`N`), and dark/light terminal palette profiles
+- [x] **Side-by-Side Timeline Diff Pane:** Synchronized dual-timeline diff table (`Tab`/`2`/`d`, `D` to cycle comparison timeline) highlighting state divergence and Merkle root mismatches inline
+- [x] **Collapsible Composite Value Tree:** `flatten_state_tree` (`[`/`]` + `Space`/`Enter`) expanding/collapsing `Struct`, `Enum`, `Map`, `List`, and `Tuple` values at `(timeline_id, t)`
+- [x] **Constraint-Plane Matrix:** Dedicated matrix view (`3`/`M`) displaying timeline/constraint status across ticks `0..T` with `●`/`▲`/`✕` markers
+- [x] **Command Palette & Keybinding Help (`?`):** Interactive `:` command palette (`:diff`, `:matrix`, `:state`, `:theme`, `:copy json`, `:copy md`, `:clear-watches`, `:help`, `:quit`) and `?` help overlay
+- [x] **Clipboard & Snapshot Export:** `y` / `Y` copies the active `(timeline_id, t)` snapshot as JSON or Markdown
+- [x] **Navigation Polish:** Persistent tick bookmarks (`m`/`'`), query-hit jumping (`n`/`N`), and Dark/Light/`NO_COLOR` palette profiles (`t`)
 
 ### 0.6.0 — Interactive Web Inspector (`trace-web`) & Visual Bifurcation Graph
 
