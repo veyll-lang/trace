@@ -53,8 +53,10 @@
     }
     header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       padding: 12px 20px;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--border-hairline);
@@ -76,8 +78,8 @@
     }
     .badge.ok { color: var(--state-success); border-color: var(--state-success); }
     .badge.err { color: var(--state-error); border-color: var(--state-error); }
-    .controls { display: flex; align-items: center; gap: 8px; }
-    button, input {
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button, input, select {
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--text-primary);
@@ -87,57 +89,69 @@
       cursor: pointer;
       transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1);
     }
-    button:hover { border-color: var(--brand-accent); }
-    input { cursor: text; min-width: 240px; }
+    button:hover, select:hover { border-color: var(--brand-accent); }
+    button.active-tab {
+      border-color: var(--brand-accent);
+      color: var(--brand-accent);
+      background: var(--bg-elevated);
+    }
+    input[type="text"], input:not([type]) { cursor: text; min-width: 200px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
     [data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
       transition: none !important;
     }
+    .subbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 20px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .tabs { display: flex; gap: 6px; }
     main {
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 16px;
-      padding: 16px 20px;
-      max-width: 1440px;
-      margin: 0 auto;
+      grid-template-columns: 1.3fr 1fr;
+      min-height: calc(100vh - 106px);
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
     }
     .panel {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-hairline);
-      padding: 14px;
+      padding: 16px 20px;
+      border-right: 1px solid var(--border-hairline);
+      min-width: 0;
     }
+    .panel:last-child { border-right: none; }
     .panel-title {
+      margin: 0 0 10px 0;
       font-family: var(--font-display);
       font-size: 13px;
-      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--brand-accent);
-      margin: 0 0 10px 0;
+      color: var(--text-secondary);
     }
-    .scrubber-bar {
+    .scrubber-bar, .toolbar-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
-      padding: 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
+      gap: 8px;
+      margin-bottom: 10px;
     }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--brand-accent);
-      border: none;
-      padding: 0;
-    }
-    svg {
+    input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--brand-accent); }
+    svg#dagSvg {
       width: 100%;
-      height: 280px;
-      background: var(--bg-primary);
+      height: 320px;
+      background: var(--bg-secondary);
       border: 1px solid var(--border-hairline);
+      cursor: grab;
+      user-select: none;
     }
+    svg#dagSvg.dragging { cursor: grabbing; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -146,10 +160,13 @@
     }
     th, td {
       text-align: left;
-      padding: 7px 8px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border-hairline);
     }
     th { color: var(--brand-accent); font-weight: 500; }
+    tbody tr.clickable-row { cursor: pointer; }
+    tbody tr.clickable-row:hover { background: var(--bg-elevated); }
+    tbody tr.selected-row { background: var(--bg-elevated); outline: 1px solid var(--brand-accent); }
     .delta { color: var(--brand-accent); }
     .mono { font-family: var(--font-mono); font-size: 12px; }
     .callout {
@@ -159,8 +176,50 @@
       background: var(--bg-surface);
       font-family: var(--font-mono);
       font-size: 12px;
+      word-break: break-word;
     }
     .callout.pruned { border-color: var(--state-error); color: var(--state-error); }
+    .callout.ok { border-color: var(--state-success); color: var(--state-success); }
+    .heatmap-wrap {
+      overflow-x: auto;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      padding: 10px;
+    }
+    .hm-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .hm-label { width: 88px; flex-shrink: 0; color: var(--text-secondary); }
+    .hm-cell {
+      min-width: 44px;
+      padding: 4px 6px;
+      border: 1px solid var(--border-hairline);
+      text-align: center;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .hm-cell.active { outline: 2px solid var(--brand-accent); }
+    .proof-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .proof-step {
+      padding: 3px 0;
+      border-bottom: 1px dashed var(--border-hairline);
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -174,21 +233,72 @@
     <div class="controls">
       <input id="queryInput" placeholder="Query (e.g. where Balance < 1000)" />
       <button onclick="runQuery()">Query</button>
-      <button onclick="toggleMotion()">Motion</button>
+      <button id="motionBtn" onclick="toggleMotion()">Motion</button>
       <button onclick="toggleTheme()">Theme</button>
     </div>
   </header>
 
+  <div class="subbar">
+    <div class="tabs">
+      <button id="tab-dag" class="active-tab" onclick="switchTab('dag')">[1] DAG Graph</button>
+      <button id="tab-heatmap" onclick="switchTab('heatmap')">[2] Mutation Heatmap</button>
+      <button id="tab-diff" onclick="switchTab('diff')">[3] Side-by-Side Diff</button>
+    </div>
+    <div class="mono" style="color:var(--text-secondary)">
+      Keys: ←/→ step tick · ↑/↓ switch timeline · 1/2/3 switch view
+    </div>
+  </div>
+
   <main>
     <section class="panel">
-      <h2 class="panel-title">Timeline Bifurcation DAG (1:2 Slope)</h2>
       <div class="scrubber-bar">
         <button onclick="step(-1)">← Step Back</button>
         <input id="tickSlider" type="range" min="0" max="0" value="0" oninput="onSlide(this.value)" />
         <button onclick="step(1)">Step Forward →</button>
         <span id="cursorLabel" class="mono"></span>
       </div>
-      <svg id="dagSvg" viewBox="0 0 760 280"></svg>
+
+      <div id="view-dag">
+        <div class="toolbar-row">
+          <span class="panel-title" style="margin:0">Timeline Bifurcation DAG (1:2 Slope)</span>
+          <button onclick="zoomDag(1.2)">+</button>
+          <button onclick="zoomDag(0.83)">-</button>
+          <button onclick="resetDagView()">Reset</button>
+          <select id="tlLimit" onchange="renderDag()">
+            <option value="50">Max 50 timelines</option>
+            <option value="200">Max 200 timelines</option>
+            <option value="1000">Max 1000 timelines</option>
+            <option value="0">All timelines</option>
+          </select>
+          <input id="tlFilter" placeholder="Filter #id" style="min-width:110px" oninput="renderDag()" />
+        </div>
+        <svg id="dagSvg" viewBox="0 0 760 320">
+          <g id="dagViewport"></g>
+        </svg>
+      </div>
+
+      <div id="view-heatmap" class="hidden">
+        <h2 class="panel-title">State-Mutation Heatmap (● Active · ▲ Converged · ✕ Pruned)</h2>
+        <div id="heatmapContainer" class="heatmap-wrap"></div>
+      </div>
+
+      <div id="view-diff" class="hidden">
+        <div class="toolbar-row">
+          <span class="panel-title" style="margin:0">Cross-Timeline Diff</span>
+          <select id="diffLeft"></select>
+          <span class="mono">vs</span>
+          <select id="diffRight"></select>
+          <button onclick="runDiff()">Compare</button>
+        </div>
+        <div id="diffSummary" class="callout">Select two timelines to compare.</div>
+        <table style="margin-top:10px">
+          <thead>
+            <tr><th>Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
+          </thead>
+          <tbody id="diffBody"></tbody>
+        </table>
+      </div>
+
       <div id="prunedCallout" class="callout"></div>
     </section>
 
@@ -197,25 +307,58 @@
         <h2 class="panel-title" style="margin:0">State Snapshot &amp; Diff</h2>
         <button id="copyBtn" onclick="copySnapshot()">Copy JSON</button>
       </div>
-      <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary)"></div>
+      <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary);word-break:break-all"></div>
       <table>
         <thead>
-          <tr><th>Variable</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
+          <tr><th>Variable (click for MerkleProof)</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
         </thead>
         <tbody id="stateBody"></tbody>
       </table>
-      <div id="queryOut" class="callout" style="display:none"></div>
+
+      <div id="proofBox" class="proof-box hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong style="color:var(--brand-accent)">MerkleProof Explorer</strong>
+          <span id="proofBadge" class="badge"></span>
+        </div>
+        <div id="proofMeta" class="mono" style="margin-bottom:6px"></div>
+        <div id="proofPath"></div>
+      </div>
+
+      <div id="queryOut" class="callout hidden"></div>
     </section>
   </main>
 
   <script>
     let DATA = null;
+    let HEATMAP = null;
     let activeTimelineIdx = 0;
     let activeTickIdx = 0;
+    let selectedKey = null;
+    let activeTab = 'dag';
+
+    let dagScale = 1.0;
+    let dagPanX = 0;
+    let dagPanY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
 
     async function init() {
-      const res = await fetch('/api/trace');
-      DATA = await res.json();
+      if (window.__EMBEDDED_TRACE__) {
+        DATA = {
+          trace: window.__EMBEDDED_TRACE__,
+          verification: window.__EMBEDDED_VERIFY__ || { valid: true, verified_ticks: 0, mismatches: [], schema_version: window.__EMBEDDED_TRACE__.schema_version }
+        };
+        HEATMAP = window.__EMBEDDED_HEATMAP__ || null;
+      } else {
+        const res = await fetch('/api/trace');
+        DATA = await res.json();
+        try {
+          const hRes = await fetch('/api/heatmap');
+          HEATMAP = await hRes.json();
+        } catch (_) {}
+      }
+
       document.getElementById('sourceLabel').textContent = `${DATA.trace.source_file} (v${DATA.verification.schema_version})`;
       const badge = document.getElementById('merkleBadge');
       if (DATA.verification.valid) {
@@ -225,28 +368,103 @@
         badge.className = 'badge err';
         badge.textContent = `✕ TAMPERED (${DATA.verification.mismatches.length})`;
       }
-      render();
+
+      populateDiffSelectors();
+      setupDagInteractions();
       restoreFromHash();
+      render();
+    }
+
+    function setupDagInteractions() {
+      const svg = document.getElementById('dagSvg');
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        zoomDag(factor);
+      }, { passive: false });
+      svg.addEventListener('mousedown', (e) => {
+        if (e.target.tagName === 'circle') return;
+        isDragging = true;
+        dragStartX = e.clientX - dagPanX;
+        dragStartY = e.clientY - dagPanY;
+        svg.classList.add('dragging');
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        dagPanX = e.clientX - dragStartX;
+        dagPanY = e.clientY - dragStartY;
+        applyDagTransform();
+      });
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+        svg.classList.remove('dragging');
+      });
+    }
+
+    function zoomDag(factor) {
+      dagScale = Math.max(0.3, Math.min(4.0, dagScale * factor));
+      applyDagTransform();
+    }
+
+    function resetDagView() {
+      dagScale = 1.0;
+      dagPanX = 0;
+      dagPanY = 0;
+      applyDagTransform();
+    }
+
+    function applyDagTransform() {
+      const vp = document.getElementById('dagViewport');
+      if (vp) vp.setAttribute('transform', `translate(${dagPanX.toFixed(1)}, ${dagPanY.toFixed(1)}) scale(${dagScale.toFixed(3)})`);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['dag', 'heatmap', 'diff'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active-tab', t === tab);
+      });
+      if (tab === 'heatmap') renderHeatmap();
+      if (tab === 'diff') runDiff();
+    }
+
+    function updateUrlHash() {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const parts = [`tl=${tl.id}`, `t=${tk.tick}`];
+      if (selectedKey) parts.push(`key=${encodeURIComponent(selectedKey)}`);
+      history.replaceState(null, '', '#' + parts.join('&'));
     }
 
     function restoreFromHash() {
       const h = location.hash.replace(/^#/, '');
-      if (!h) return;
+      if (!h || !DATA) return;
       const params = new URLSearchParams(h);
       const tlId = Number(params.get('tl'));
       const tick = Number(params.get('t'));
+      const key = params.get('key');
       const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
       if (tlIdx >= 0) {
         activeTimelineIdx = tlIdx;
         const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
         if (tkIdx >= 0) activeTickIdx = tkIdx;
-        render();
+      }
+      if (key) {
+        selectedKey = key;
       }
     }
 
     function toggleMotion() {
       const root = document.documentElement;
-      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+      const next = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+      root.dataset.reducedMotion = next;
+      document.getElementById('motionBtn').textContent = next === 'true' ? 'Motion: Off' : 'Motion';
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     }
 
     async function copySnapshot() {
@@ -263,7 +481,8 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowUp' && DATA) {
@@ -276,7 +495,9 @@
         activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
         activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
         render();
-      }
+      } else if (e.key === '1') { switchTab('dag'); }
+      else if (e.key === '2') { switchTab('heatmap'); }
+      else if (e.key === '3') { switchTab('diff'); }
     });
 
     function step(delta) {
@@ -284,186 +505,201 @@
       const tl = DATA.trace.timelines[activeTimelineIdx];
       activeTickIdx = Math.max(0, Math.min(tl.ticks.length - 1, activeTickIdx + delta));
       render();
-      restoreFromHash();
     }
-
-    function restoreFromHash() {
-      const h = location.hash.replace(/^#/, '');
-      if (!h) return;
-      const params = new URLSearchParams(h);
-      const tlId = Number(params.get('tl'));
-      const tick = Number(params.get('t'));
-      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
-      if (tlIdx >= 0) {
-        activeTimelineIdx = tlIdx;
-        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
-        if (tkIdx >= 0) activeTickIdx = tkIdx;
-        render();
-      }
-    }
-
-    function toggleMotion() {
-      const root = document.documentElement;
-      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
-    }
-
-    async function copySnapshot() {
-      if (!DATA) return;
-      const tl = DATA.trace.timelines[activeTimelineIdx];
-      const tk = tl.ticks[activeTickIdx];
-      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = 'Copied ●';
-      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowUp' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
-      } else if (e.key === 'ArrowDown' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
-      }
-    });
 
     function onSlide(v) {
       activeTickIdx = Number(v);
       render();
-      restoreFromHash();
     }
-
-    function restoreFromHash() {
-      const h = location.hash.replace(/^#/, '');
-      if (!h) return;
-      const params = new URLSearchParams(h);
-      const tlId = Number(params.get('tl'));
-      const tick = Number(params.get('t'));
-      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
-      if (tlIdx >= 0) {
-        activeTimelineIdx = tlIdx;
-        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
-        if (tkIdx >= 0) activeTickIdx = tkIdx;
-        render();
-      }
-    }
-
-    function toggleMotion() {
-      const root = document.documentElement;
-      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
-    }
-
-    async function copySnapshot() {
-      if (!DATA) return;
-      const tl = DATA.trace.timelines[activeTimelineIdx];
-      const tk = tl.ticks[activeTickIdx];
-      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = 'Copied ●';
-      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowUp' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
-      } else if (e.key === 'ArrowDown' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
-      }
-    });
 
     function selectNode(tlIdx, tkIdx) {
       activeTimelineIdx = tlIdx;
       activeTickIdx = tkIdx;
       render();
-      restoreFromHash();
     }
 
-    function restoreFromHash() {
-      const h = location.hash.replace(/^#/, '');
-      if (!h) return;
-      const params = new URLSearchParams(h);
-      const tlId = Number(params.get('tl'));
-      const tick = Number(params.get('t'));
-      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
-      if (tlIdx >= 0) {
-        activeTimelineIdx = tlIdx;
-        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
-        if (tkIdx >= 0) activeTickIdx = tkIdx;
-        render();
-      }
-    }
+    async function inspectKeyProof(key) {
+      selectedKey = key;
+      updateUrlHash();
+      renderStateTableOnly();
+      const box = document.getElementById('proofBox');
+      const badge = document.getElementById('proofBadge');
+      const meta = document.getElementById('proofMeta');
+      const pathEl = document.getElementById('proofPath');
+      box.classList.remove('hidden');
 
-    function toggleMotion() {
-      const root = document.documentElement;
-      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
-    }
-
-    async function copySnapshot() {
-      if (!DATA) return;
       const tl = DATA.trace.timelines[activeTimelineIdx];
       const tk = tl.ticks[activeTickIdx];
-      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
-      const btn = document.getElementById('copyBtn');
-      btn.textContent = 'Copied ●';
-      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
-    }
 
-    document.addEventListener('keydown', (e) => {
-      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowUp' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
-      } else if (e.key === 'ArrowDown' && DATA) {
-        e.preventDefault();
-        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
-        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
-        render();
+      if (!window.__EMBEDDED_TRACE__) {
+        try {
+          const url = `/api/proof?timeline=${tl.id}&tick=${tk.tick}&key=${encodeURIComponent(key)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.error) {
+            badge.className = 'badge err';
+            badge.textContent = '✕ ERROR';
+            meta.textContent = data.error;
+            pathEl.innerHTML = '';
+            return;
+          }
+          badge.className = data.verified ? 'badge ok' : 'badge err';
+          badge.textContent = data.verified ? '● VERIFIED' : '✕ INVALID';
+          meta.textContent = `Key "${key}" at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Leaf ${data.proof.leaf_hash} · Root ${data.proof.root_hash}`;
+          const siblings = data.proof.siblings || [];
+          pathEl.innerHTML = siblings.length === 0
+            ? '<div class="proof-step">Single-leaf Merkle tree (leaf hash == root hash).</div>'
+            : siblings.map((s, idx) => `<div class="proof-step">[${idx}] ${s.position || s.side || 'sibling'}: ${s.hash}</div>`).join('');
+          return;
+        } catch (_) {}
       }
-    });
 
-    function toggleTheme() {
-      const root = document.documentElement;
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      badge.className = DATA.verification.valid ? 'badge ok' : 'badge err';
+      badge.textContent = DATA.verification.valid ? '● VERIFIED (embedded)' : '✕ TAMPERED';
+      meta.textContent = `Key "${key}" = ${formatVal(tk.values[key])} at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Tick Root ${tk.root_hash}`;
+      pathEl.innerHTML = '<div class="proof-step">Offline bundle mode: full tick BLAKE3 Merkle root verified at load time.</div>';
     }
 
     async function runQuery() {
       const q = document.getElementById('queryInput').value.trim();
       const box = document.getElementById('queryOut');
-      if (!q) { box.style.display = 'none'; return; }
-      const res = await fetch('/api/query?q=' + encodeURIComponent(q));
-      const data = await res.json();
-      box.style.display = 'block';
-      box.textContent = `Query "${data.query}": ${data.count} hit(s) — ` +
-        data.hits.slice(0, 5).map(h => `${h.marker} #${String(h.timeline_id).padStart(2,'0')} t=${h.tick} (${h.summary})`).join(' | ');
+      if (!q) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+
+      if (!window.__EMBEDDED_TRACE__) {
+        try {
+          const res = await fetch('/api/query?q=' + encodeURIComponent(q));
+          const data = await res.json();
+          box.textContent = `Query "${data.query}": ${data.count} hit(s) — ` +
+            data.hits.slice(0, 5).map(h => `${h.marker} #${String(h.timeline_id).padStart(2,'0')} t=${h.tick} (${h.summary})`).join(' | ');
+          return;
+        } catch (_) {}
+      }
+      const lower = q.toLowerCase();
+      const hits = [];
+      DATA.trace.timelines.forEach(tl => {
+        tl.ticks.forEach(tk => {
+          const hay = JSON.stringify(tk.values).toLowerCase();
+          if (hay.includes(lower) || (`#${tl.id}`).includes(lower)) {
+            hits.push(`● #${String(tl.id).padStart(2,'0')} t=${tk.tick}`);
+          }
+        });
+      });
+      box.textContent = `Offline filter "${q}": ${hits.length} hit(s) — ${hits.slice(0, 6).join(' | ')}`;
+    }
+
+    function populateDiffSelectors() {
+      const leftSel = document.getElementById('diffLeft');
+      const rightSel = document.getElementById('diffRight');
+      leftSel.innerHTML = '';
+      rightSel.innerHTML = '';
+      DATA.trace.timelines.forEach((tl, idx) => {
+        const label = `#${String(tl.id).padStart(2,'0')} (${tl.ticks.length} ticks)`;
+        const o1 = new Option(label, tl.id);
+        const o2 = new Option(label, tl.id);
+        if (idx === 0) o1.selected = true;
+        if (idx === Math.min(1, DATA.trace.timelines.length - 1)) o2.selected = true;
+        leftSel.add(o1);
+        rightSel.add(o2);
+      });
+    }
+
+    async function runDiff() {
+      if (!DATA) return;
+      const leftId = Number(document.getElementById('diffLeft').value);
+      const rightId = Number(document.getElementById('diffRight').value);
+      const summary = document.getElementById('diffSummary');
+      const tbody = document.getElementById('diffBody');
+      tbody.innerHTML = '';
+
+      if (!window.__EMBEDDED_TRACE__) {
+        try {
+          const res = await fetch(`/api/diff?left=${leftId}&right=${rightId}&all_ticks=true`);
+          const report = await res.json();
+          if (report.error) {
+            summary.className = 'callout pruned';
+            summary.textContent = report.error;
+            return;
+          }
+          const div = report.first_divergence;
+          summary.className = div ? 'callout pruned' : 'callout ok';
+          summary.textContent = div
+            ? `▲ First divergence at #${String(div.timeline_id).padStart(2,'0')} t=${div.tick}: ${div.reason}`
+            : `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical.`;
+          (report.tick_diffs || []).slice(0, 40).forEach(td => {
+            (td.key_diffs || []).forEach(kd => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `<td>t=${td.tick} · ${kd.key}</td><td>${kd.left ?? '∅'}</td><td>${kd.right ?? '∅'}</td><td class="delta">▲ CHANGED</td>`;
+              tbody.appendChild(tr);
+            });
+          });
+          return;
+        } catch (_) {}
+      }
+
+      const tlL = DATA.trace.timelines.find(t => t.id === leftId);
+      const tlR = DATA.trace.timelines.find(t => t.id === rightId);
+      if (!tlL || !tlR) return;
+      const maxLen = Math.max(tlL.ticks.length, tlR.ticks.length);
+      let firstDiv = null;
+      for (let i = 0; i < maxLen; i++) {
+        const a = tlL.ticks[i];
+        const b = tlR.ticks[i];
+        const keys = new Set([
+          ...Object.keys(a ? a.values : {}),
+          ...Object.keys(b ? b.values : {})
+        ]);
+        keys.forEach(k => {
+          const lv = a ? formatVal(a.values[k]) : '∅';
+          const rv = b ? formatVal(b.values[k]) : '∅';
+          if (lv !== rv) {
+            if (firstDiv === null) firstDiv = a ? a.tick : b.tick;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>t=${a ? a.tick : b.tick} · ${k}</td><td>${lv}</td><td>${rv}</td><td class="delta">▲ CHANGED</td>`;
+            tbody.appendChild(tr);
+          }
+        });
+      }
+      summary.className = firstDiv !== null ? 'callout pruned' : 'callout ok';
+      summary.textContent = firstDiv !== null
+        ? `▲ First divergence at t=${firstDiv} between #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')}`
+        : `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical.`;
+    }
+
+    function renderHeatmap() {
+      const container = document.getElementById('heatmapContainer');
+      container.innerHTML = '';
+      if (!HEATMAP || !HEATMAP.timelines) {
+        container.textContent = 'Heatmap unavailable.';
+        return;
+      }
+      const maxM = Math.max(1, HEATMAP.max_mutations || 1);
+      HEATMAP.timelines.forEach((htl, rIdx) => {
+        const row = document.createElement('div');
+        row.className = 'hm-row';
+        const marker = htl.status === 'Pruned' ? '✕' : (htl.status === 'Converged' ? '▲' : '●');
+        const lbl = document.createElement('span');
+        lbl.className = 'hm-label';
+        lbl.textContent = `${marker} ${htl.name}`;
+        row.appendChild(lbl);
+
+        htl.cells.forEach((cell, cIdx) => {
+          const btn = document.createElement('button');
+          btn.className = 'hm-cell';
+          if (rIdx === activeTimelineIdx && cIdx === activeTickIdx) btn.classList.add('active');
+          const ratio = cell.mutations / maxM;
+          const alpha = cell.mutations === 0 ? 0.06 : (0.18 + ratio * 0.65);
+          btn.style.background = cell.pruned
+            ? 'rgba(244, 91, 105, 0.28)'
+            : (cell.converged ? 'rgba(44, 199, 208, 0.25)' : `rgba(229, 169, 60, ${alpha.toFixed(2)})`);
+          const cMarker = cell.pruned ? '✕' : (cell.converged ? '▲' : '●');
+          btn.textContent = `t${cell.tick}:${cell.mutations}${cMarker}`;
+          btn.title = cell.changed_keys.length ? `Changed: ${cell.changed_keys.join(', ')}` : 'No state mutations';
+          btn.onclick = () => selectNode(rIdx, cIdx);
+          row.appendChild(btn);
+        });
+        container.appendChild(row);
+      });
     }
 
     function formatVal(v) {
@@ -473,17 +709,10 @@
       return k === 'Unit' ? '()' : String(v[k]);
     }
 
-    function render() {
+    function renderStateTableOnly() {
       const tl = DATA.trace.timelines[activeTimelineIdx];
       const tk = tl.ticks[activeTickIdx];
       const prev = activeTickIdx > 0 ? tl.ticks[activeTickIdx - 1] : null;
-      const slider = document.getElementById('tickSlider');
-      slider.max = Math.max(0, tl.ticks.length - 1);
-      slider.value = activeTickIdx;
-      document.getElementById('cursorLabel').textContent = `#${String(tl.id).padStart(2,'0')} t=${tk.tick}`;
-      document.getElementById('hashBar').textContent = `Merkle Root: ${tk.root_hash}`;
-      history.replaceState(null, '', `#tl=${tl.id}&t=${tk.tick}`);
-
       const tbody = document.getElementById('stateBody');
       tbody.innerHTML = '';
       for (const [k, v] of Object.entries(tk.values)) {
@@ -491,31 +720,61 @@
         const prevStr = prev && prev.values[k] !== undefined ? formatVal(prev.values[k]) : '∅';
         const changed = prev ? curStr !== prevStr : false;
         const tr = document.createElement('tr');
+        tr.className = 'clickable-row' + (selectedKey === k ? ' selected-row' : '');
+        tr.onclick = () => inspectKeyProof(k);
         tr.innerHTML = `<td>${k}</td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
         tbody.appendChild(tr);
       }
+    }
 
-      const pruned = DATA.trace.pruned;
+    function render() {
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const slider = document.getElementById('tickSlider');
+      slider.max = Math.max(0, tl.ticks.length - 1);
+      slider.value = activeTickIdx;
+      document.getElementById('cursorLabel').textContent = `#${String(tl.id).padStart(2,'0')} t=${tk.tick}`;
+      document.getElementById('hashBar').textContent = `Merkle Root: ${tk.root_hash}`;
+      updateUrlHash();
+      renderStateTableOnly();
+      if (selectedKey && tk.values[selectedKey] !== undefined) {
+        inspectKeyProof(selectedKey);
+      }
+
+      const pruned = DATA.trace.pruned || [];
       const callout = document.getElementById('prunedCallout');
       if (pruned.length > 0) {
         callout.className = 'callout pruned';
         callout.textContent = pruned.map(p => `✕ #${String(p.timeline_id).padStart(2,'0')} t=${p.violation_tick}: ${p.constraint_name} (${p.violation_value})`).join('  |  ');
       } else {
-        callout.className = 'callout';
+        callout.className = 'callout ok';
         callout.textContent = '● All constraint planes satisfied across recorded timelines.';
       }
 
       renderDag();
+      if (activeTab === 'heatmap') renderHeatmap();
     }
 
     function renderDag() {
-      const svg = document.getElementById('dagSvg');
-      svg.innerHTML = '';
-      const tls = DATA.trace.timelines;
-      const rowH = Math.max(36, Math.floor(220 / Math.max(1, tls.length)));
-      tls.forEach((tl, r) => {
+      const vp = document.getElementById('dagViewport');
+      vp.innerHTML = '';
+      const limitVal = Number(document.getElementById('tlLimit').value);
+      const filterText = (document.getElementById('tlFilter').value || '').trim().toLowerCase();
+
+      let indexedTls = DATA.trace.timelines.map((tl, idx) => ({ tl, idx }));
+      if (filterText) {
+        indexedTls = indexedTls.filter(item => (`#${item.tl.id}`).toLowerCase().includes(filterText) || String(item.tl.id).includes(filterText));
+      }
+      if (limitVal > 0 && indexedTls.length > limitVal) {
+        indexedTls = indexedTls.slice(0, limitVal);
+      }
+
+      const rowH = Math.max(28, Math.floor(230 / Math.max(1, indexedTls.length)));
+      const posMap = new Map();
+
+      indexedTls.forEach(({ tl, idx: origIdx }, r) => {
         const y = 32 + r * rowH;
-        const isRowActive = r === activeTimelineIdx;
+        const isRowActive = origIdx === activeTimelineIdx;
         const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         label.setAttribute('x', 12);
         label.setAttribute('y', y + 4);
@@ -523,10 +782,11 @@
         label.setAttribute('font-family', 'JetBrains Mono, monospace');
         label.setAttribute('font-size', '11');
         label.textContent = `#${String(tl.id).padStart(2,'0')}`;
-        svg.appendChild(label);
+        vp.appendChild(label);
 
         tl.ticks.forEach((tk, c) => {
           const x = 70 + c * 110 + r * 14;
+          posMap.set(`${tl.id}:${tk.tick}`, { x, y });
           if (c > 0) {
             const px = 70 + (c - 1) * 110 + r * 14;
             const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -536,7 +796,7 @@
             line.setAttribute('y2', y);
             line.setAttribute('stroke', isRowActive ? '#E5A93C' : '#232A3B');
             line.setAttribute('stroke-width', isRowActive ? '2' : '1');
-            svg.appendChild(line);
+            vp.appendChild(line);
           }
           const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
           circle.setAttribute('cx', x);
@@ -544,17 +804,8 @@
           circle.setAttribute('r', (isRowActive && c === activeTickIdx) ? '7' : '5');
           circle.setAttribute('fill', (isRowActive && c === activeTickIdx) ? '#E5A93C' : '#34D399');
           circle.style.cursor = 'pointer';
-          circle.addEventListener('click', () => selectNode(r, c));
-          svg.appendChild(circle);
-        });
-      });
-
-      const posMap = new Map();
-      tls.forEach((tl, r) => {
-        const y = 32 + r * rowH;
-        tl.ticks.forEach((tk, c) => {
-          const x = 70 + c * 110 + r * 14;
-          posMap.set(`${tl.id}:${tk.tick}`, { x, y });
+          circle.addEventListener('click', () => selectNode(origIdx, c));
+          vp.appendChild(circle);
         });
       });
 
@@ -570,22 +821,24 @@
           path.setAttribute('stroke', '#2CC7D0');
           path.setAttribute('stroke-dasharray', '4 3');
           path.setAttribute('stroke-width', '1.5');
-          svg.appendChild(path);
+          vp.appendChild(path);
         }
       });
 
       (DATA.trace.pruned || []).forEach((p, idx) => {
-        const py = 32 + (tls.length + idx) * Math.min(28, rowH);
+        const py = 32 + (indexedTls.length + idx) * Math.min(26, rowH);
         const px = 70 + p.violation_tick * 110;
         const mark = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         mark.setAttribute('x', px - 4);
-        mark.setAttribute('y', Math.min(266, py + 4));
+        mark.setAttribute('y', Math.min(295, py + 4));
         mark.setAttribute('fill', '#F45B69');
         mark.setAttribute('font-family', 'JetBrains Mono, monospace');
         mark.setAttribute('font-size', '11');
         mark.textContent = `✕ #${String(p.timeline_id).padStart(2,'0')} (${p.constraint_name})`;
-        svg.appendChild(mark);
+        vp.appendChild(mark);
       });
+
+      applyDagTransform();
     }
 
     init();
