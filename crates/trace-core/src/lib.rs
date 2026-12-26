@@ -344,6 +344,7 @@ mod tests {
             "pendulum.vyltrace",
             "escrow.vyltrace",
             "vault.vyltrace",
+            "orderbook.vyltrace",
         ] {
             let trace = VylTrace::from_file(&fixture_path(name)).unwrap();
             assert!(verify_trace_strict(&trace).valid);
@@ -555,5 +556,12 @@ mod tests {
         let unified = format_unified_diff(&diff);
         assert!(unified.contains("--- left"));
         assert!(unified.contains("+++ right"));
+    }
+
+    #[test]
+    fn test_v034_corrupted_index_and_zstd_return_err() {
+        assert!(TraceIndex::decode_bytes(b"BAD").is_err());
+        assert!(TraceIndex::decode_bytes(b"VYLIDX01\x01\x00\x00\x00\x00\x00\x00\x00").is_err());
+        assert!(VylTrace::from_zstd_bytes(b"not zstd bytes").is_err());
     }
 }
