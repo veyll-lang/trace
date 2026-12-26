@@ -347,7 +347,7 @@ jobs:
           TAG="${{ needs.preflight.outputs.release_tag }}"
           VER="${TAG#v}"
           {
-            echo "# Veyll Trace ${TAG}"
+            echo "# Release ${TAG}"
             echo ""
             echo "> *Rewind the timeline.*"
             echo ""
@@ -378,6 +378,7 @@ jobs:
           } > release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          name: Release ${{ needs.preflight.outputs.release_tag }}
           prerelease: ${{ needs.preflight.outputs.is_prerelease == 'true' }}
           body_path: release-notes.md
           files: release-assets/*
