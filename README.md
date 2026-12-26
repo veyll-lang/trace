@@ -110,6 +110,17 @@ In compliance with **WCAG 2.1 AA**, Trace never encodes state by colour alone—
 3. **Offline Web Inspector (`veyl-trace serve`):** Local HTTP server (`127.0.0.1:7410`) with zero external CDNs—interactive SVG bifurcation **Graph**, **Mutations** heatmap, side-by-side **Diff**, and **Explain** causality & counterfactual panel, plus URL deep-linking and reduced-motion support.
 4. **Debug Adapter Protocol (`veyl-trace-dap`):** Full `Content-Length` JSON-RPC DAP server advertising `supportsStepBack: true`, mapping Veyll timelines 1:1 to DAP threads, and supporting `stepBack`, `reverseContinue`, `setDataBreakpoints`, `exceptionInfo` constraint witnesses, and temporal watch evaluation (`X(t - 1)`, `delta(Path)`). Ready-to-use editor presets live in [editors/](editors/).
 
+### Visual Tour
+
+<div align="center">
+  <img alt="Veyll Trace — Time-Travel Scrubbing & Explain Demo" src="./assets/readme/demos/time-travel-scrub.gif" width="100%">
+  <p><em>Scrubbing forward/backward across surviving (<code>●</code>), pruned (<code>✕</code>), and converged (<code>▲</code>) trajectories in <code>examples/treasury_settlement.vyltrace</code>.</em></p>
+</div>
+
+| Offline Web Inspector (`veyl-trace serve`) | Ratatui TUI Workbench (`veyl-trace tui`) |
+| :---: | :---: |
+| <img alt="Web Inspector Bifurcation Graph" src="./assets/readme/screenshots/web-inspector-graph.png" width="100%"> | <img alt="Ratatui TUI Workbench" src="./assets/readme/screenshots/tui-workbench.png" width="100%"> |
+
 ---
 
 ## CLI Reference
