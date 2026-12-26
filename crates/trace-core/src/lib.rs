@@ -346,6 +346,7 @@ mod tests {
             "escrow.vyltrace",
             "vault.vyltrace",
             "orderbook.vyltrace",
+            "protocol_fsm.vyltrace",
         ] {
             let trace = VylTrace::from_file(&fixture_path(name)).unwrap();
             assert!(verify_trace_strict(&trace).valid);

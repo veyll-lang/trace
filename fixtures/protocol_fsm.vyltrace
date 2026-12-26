@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\protocol_fsm.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 4,
+      "max_tick": 2,
+      "final_hash": "0x66777cf63bc1c96d776dbef105a1047e703e74552195954b312244cace273f49",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+          "values": {
+            "CommittedCount": {
+              "Int": 1
+            },
+            "Phase": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x66777cf63bc1c96d776dbef105a1047e703e74552195954b312244cace273f49",
+          "values": {
+            "CommittedCount": {
+              "Int": 2
+            },
+            "Phase": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "max_tick": 2,
+      "final_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+          "values": {
+            "CommittedCount": {
+              "Int": 1
+            },
+            "Phase": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+          "values": {
+            "CommittedCount": {
+              "Int": 1
+            },
+            "Phase": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "max_tick": 2,
+      "final_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d",
+          "values": {
+            "CommittedCount": {
+              "Int": 1
+            },
+            "Phase": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "max_tick": 2,
+      "final_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x23e6993510b303bfa33d480da02c67acb771db17742e31f439653eda930b825a",
+          "values": {
+            "CommittedCount": {
+              "Int": 0
+            },
+            "Phase": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "advance_protocol",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [],
+  "converged": [
+    {
+      "from": 6,
+      "into": 5,
+      "at_tick": 2,
+      "state_hash": "0xd03f7ec9144bec20ef943efdeb0eb8536c2fb3f6a1d0d26e2e8e2bd3edb2371d"
+    }
+  ]
+}

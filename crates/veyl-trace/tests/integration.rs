@@ -314,6 +314,28 @@ fn test_cli_v040_dap_full_parity_and_editor_presets() {
 }
 
 #[test]
+fn test_cli_v044_unified_diff_and_sarif_properties() {
+    let unified = Command::new(bin_path())
+        .args(["diff", "--timelines", "9,12", "--unified"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(unified.status.success());
+    let u_str = String::from_utf8_lossy(&unified.stdout);
+    assert!(u_str.contains("--- left"));
+    assert!(u_str.contains("+++ right"));
+
+    let sarif = Command::new(bin_path())
+        .args(["verify", "--format", "sarif"])
+        .arg(fixture("protocol_fsm.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(sarif.status.success());
+    let sv: Value = serde_json::from_slice(&sarif.stdout).unwrap();
+    assert_eq!(sv["runs"][0]["properties"]["valid"], json!(true));
+}
+
+#[test]
 fn test_cli_v030_compress_zst_and_indexed_seek() {
     let zst_path = std::env::temp_dir().join("veyl_trace_cli_test.vyltrace.zst");
     let comp = Command::new(bin_path())
