@@ -193,7 +193,10 @@
     </section>
 
     <section class="panel">
-      <h2 class="panel-title">State Snapshot &amp; Diff</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 class="panel-title" style="margin:0">State Snapshot &amp; Diff</h2>
+        <button id="copyBtn" onclick="copySnapshot()">Copy JSON</button>
+      </div>
       <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary)"></div>
       <table>
         <thead>
@@ -246,6 +249,19 @@
       root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
     }
 
+    async function copySnapshot() {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied ●';
+      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
+    }
+
     document.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -291,6 +307,19 @@
       root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
     }
 
+    async function copySnapshot() {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied ●';
+      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
+    }
+
     document.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -332,6 +361,19 @@
     function toggleMotion() {
       const root = document.documentElement;
       root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    async function copySnapshot() {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied ●';
+      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
     }
 
     document.addEventListener('keydown', (e) => {
@@ -376,6 +418,19 @@
     function toggleMotion() {
       const root = document.documentElement;
       root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    async function copySnapshot() {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = 'Copied ●';
+      setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
     }
 
     document.addEventListener('keydown', (e) => {

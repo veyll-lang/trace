@@ -63,7 +63,11 @@ mod tests {
         input.push_str(&frame(&json!({"seq": 14, "type": "request", "command": "reverseContinue", "arguments": {"threadId": 9}})));
         input.push_str(&frame(&json!({"seq": 15, "type": "request", "command": "exceptionInfo", "arguments": {"threadId": 8}})));
         input.push_str(&frame(
-            &json!({"seq": 16, "type": "request", "command": "disconnect", "arguments": {}}),
+            &json!({"seq": 16, "type": "request", "command": "loadedSources", "arguments": {}}),
+        ));
+        input.push_str(&frame(&json!({"seq": 17, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 1, "condition": "???"}]}})));
+        input.push_str(&frame(
+            &json!({"seq": 18, "type": "request", "command": "disconnect", "arguments": {}}),
         ));
 
         let mut output = Vec::new();
@@ -105,6 +109,21 @@ mod tests {
             .find(|m| m["type"] == "response" && m["command"] == "exceptionInfo")
             .unwrap();
         assert_eq!(exc_resp["body"]["exceptionId"], json!("NonNeg"));
+
+        let src_resp = msgs
+            .iter()
+            .find(|m| m["type"] == "response" && m["command"] == "loadedSources")
+            .unwrap();
+        assert!(!src_resp["body"]["sources"].as_array().unwrap().is_empty());
+
+        let bad_bp_resp = msgs
+            .iter()
+            .rfind(|m| m["type"] == "response" && m["command"] == "setBreakpoints")
+            .unwrap();
+        assert_eq!(
+            bad_bp_resp["body"]["breakpoints"][0]["verified"],
+            json!(false)
+        );
     }
 
     #[test]

@@ -417,6 +417,16 @@ impl DapServer {
                             .get("condition")
                             .and_then(|v| v.as_str())
                             .map(str::to_string);
+                        if let Some(expr) = &cond {
+                            if let Err(e) = parse_breakpoint(expr) {
+                                verified.push(json!({
+                                    "verified": false,
+                                    "line": line,
+                                    "message": e.to_string()
+                                }));
+                                continue;
+                            }
+                        }
                         let tick = (line - 1).max(0);
                         self.tick_breakpoints.insert(tick, cond);
                         verified.push(json!({ "verified": true, "line": line }));
@@ -506,6 +516,19 @@ impl DapServer {
                 };
                 let seq = self.next_seq();
                 self.send_response(writer, DapResponse::ok(seq, req, Some(body)))?;
+            }
+            "loadedSources" => {
+                let sources = if let Some(session) = &self.session {
+                    let p = session.source_path().display().to_string();
+                    vec![json!({ "name": p, "path": p })]
+                } else {
+                    Vec::new()
+                };
+                let seq = self.next_seq();
+                self.send_response(
+                    writer,
+                    DapResponse::ok(seq, req, Some(json!({ "sources": sources }))),
+                )?;
             }
             "disconnect" | "terminate" => {
                 let seq = self.next_seq();

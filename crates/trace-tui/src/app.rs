@@ -137,6 +137,36 @@ impl TuiApp {
                 self.session.clear_watches();
                 self.status_message = "Cleared all watches.".to_string();
             }
+            KeyCode::Char('n') => {
+                if let Some(first_key) = self
+                    .session
+                    .cursor()
+                    .current_snapshot()
+                    .and_then(|s| s.values.keys().next().cloned())
+                {
+                    if let Some(mv) = self.session.cursor_mut().goto_next_change(&first_key) {
+                        self.status_message =
+                            format!("→ Next change of {first_key} at t={}", mv.to_tick);
+                    } else {
+                        self.status_message = format!("No later change for {first_key}.");
+                    }
+                }
+            }
+            KeyCode::Char('p') => {
+                if let Some(first_key) = self
+                    .session
+                    .cursor()
+                    .current_snapshot()
+                    .and_then(|s| s.values.keys().next().cloned())
+                {
+                    if let Some(mv) = self.session.cursor_mut().goto_prev_change(&first_key) {
+                        self.status_message =
+                            format!("← Prev change of {first_key} at t={}", mv.to_tick);
+                    } else {
+                        self.status_message = format!("No earlier change for {first_key}.");
+                    }
+                }
+            }
             _ => {}
         }
     }

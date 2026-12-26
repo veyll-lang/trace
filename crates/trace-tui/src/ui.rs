@@ -82,6 +82,7 @@ fn render_help_overlay(frame: &mut Frame, area: Rect) {
         Line::from("  l / →      Step forward  (t → t + 1)"),
         Line::from("  j / k      Switch active timeline"),
         Line::from("  c / r      Continue forward / Reverse continue"),
+        Line::from("  n / p      Jump to next / previous state change"),
         Line::from("  g          Jump to tick (goto t)"),
         Line::from("  b          Add conditional/temporal breakpoint"),
         Line::from("  w / W      Add watch expression / Clear watches"),
