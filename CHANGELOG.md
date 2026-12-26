@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-26
+
+### Added
+- `trace-web`: Added `GET /api/diff?left=<id1>&right=<id2>`, `GET /api/heatmap` (`build_heatmap`), and `render_standalone_html` for zero-CDN self-contained offline HTML reports.
+- `trace-web` UI: Added pan/zoom 1:2-slope DAG viewport with timeline limit/filter, interactive state-mutation heatmap, clickable `MerkleProof` explorer, side-by-side cross-timeline diff view, `#tl=<id>&t=<tick>&key=<var>` deep links, and offline embedded bundle support.
+- `veyl-trace`: Added `--format html` to `veyl-trace export` generating deterministic, zero-CDN standalone HTML inspector reports.
+
 ## [0.5.4] - 2026-12-26
 
 ### Added

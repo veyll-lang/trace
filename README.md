@@ -54,10 +54,11 @@ veyl-trace diff left.vyltrace right.vyltrace
 
 # Launch interactive TUI or offline web inspector
 veyl-trace tui fixtures/ledger.vyltrace
-veyl-trace serve --port 7410 fixtures/ledger.vyltrace
+veyl-trace serve --port 7410 --open fixtures/ledger.vyltrace
 
-# Export Graphviz DOT, Mermaid, NDJSON, CSV, or Markdown
+# Export Graphviz DOT, Mermaid, NDJSON, CSV, Markdown, JSON diff, or offline HTML
 veyl-trace export --format mermaid fixtures/ledger.vyltrace
+veyl-trace export --format html -o report.html fixtures/ledger.vyltrace
 
 # Build O(log T) binary checkpoint index and compress to .vyltrace.zst
 veyl-trace index fixtures/ledger.vyltrace

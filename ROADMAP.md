@@ -18,8 +18,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.3.0** | Completed | Live non-blocking NDJSON streaming, ring-buffer retention, binary `.vyltrace.idx` checkpoint index, `.vyltrace.zst` bundles |
 | **0.4.0** | Completed | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
 | **0.5.0** | Completed | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
-| **0.6.0** | Next | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
-| **0.7.0** | Planned | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
+| **0.6.0** | Completed | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
+| **0.7.0** | Next | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
 | **0.8.0** | Planned | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
 | **0.9.0** | Planned | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
 | **1.0.0** | Planned | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
@@ -75,14 +75,14 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Clipboard & Snapshot Export:** `y` / `Y` copies the active `(timeline_id, t)` snapshot as JSON or Markdown
 - [x] **Navigation Polish:** Persistent tick bookmarks (`m`/`'`), query-hit jumping (`n`/`N`), and Dark/Light/`NO_COLOR` palette profiles (`t`)
 
-### 0.6.0 — Interactive Web Inspector (`trace-web`) & Visual Bifurcation Graph
+### 0.6.0 — Interactive Web Inspector (`trace-web`) & Visual Bifurcation Graph (Completed)
 
-- [ ] **Scalable 1:2-Slope DAG Renderer:** Interactive pan/zoom SVG/Canvas bifurcation graph supporting 1,000+ timelines with branch-group collapsing and convergence edge highlighting
-- [ ] **State-Mutation Heatmap:** Timeline/tick matrix showing mutation density and constraint pressure across the execution space
-- [ ] **Interactive `MerkleProof` Explorer:** Click any `(timeline_id, t, key)` cell to inspect its BLAKE3 inclusion path and verify it client-side
-- [ ] **Shareable Deep Links (URL Hash State):** Encode `timeline_id`, `t`, and selected key in the URL fragment so engineers can share exact failure frames in PRs and issues
-- [ ] **Keyboard Scrubbing & Reduced-Motion Toggle:** `←`/`→` tick stepping, `↑`/`↓` branch switching, and a quick toggle honouring `prefers-reduced-motion`
-- [ ] **Side-by-Side Diff View & Offline HTML Export:** Visual diff mode in `veyl-trace serve` plus `veyl-trace export --format html` producing a self-contained zero-CDN report
+- [x] **Scalable 1:2-Slope DAG Renderer:** Interactive pan/zoom SVG/Canvas bifurcation graph supporting 1,000+ timelines with branch-group collapsing and convergence edge highlighting
+- [x] **State-Mutation Heatmap:** Timeline/tick matrix showing mutation density and constraint pressure across the execution space
+- [x] **Interactive `MerkleProof` Explorer:** Click any `(timeline_id, t, key)` cell to inspect its BLAKE3 inclusion path and verify it client-side
+- [x] **Shareable Deep Links (URL Hash State):** Encode `timeline_id`, `t`, and selected key in the URL fragment so engineers can share exact failure frames in PRs and issues
+- [x] **Keyboard Scrubbing & Reduced-Motion Toggle:** `←`/`→` tick stepping, `↑`/`↓` branch switching, and a quick toggle honouring `prefers-reduced-motion`
+- [x] **Side-by-Side Diff View & Offline HTML Export:** Visual diff mode in `veyl-trace serve` plus `veyl-trace export --format html` producing a self-contained zero-CDN report
 
 ### 0.7.0 — Constraint Causality, Temporal Slicing & Counterexample Diagnostics
 
