@@ -185,7 +185,92 @@
       gap: 8px;
       overflow-y: auto;
       max-height: calc(100vh - 156px);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-hairline) var(--bg-secondary);
     }
+    .rail-pane::-webkit-scrollbar,
+    .inspector-pane::-webkit-scrollbar,
+    .heatmap-wrap::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .rail-pane::-webkit-scrollbar-track,
+    .inspector-pane::-webkit-scrollbar-track,
+    .heatmap-wrap::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+    .rail-pane::-webkit-scrollbar-thumb,
+    .inspector-pane::-webkit-scrollbar-thumb,
+    .heatmap-wrap::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+      border-radius: 3px;
+    }
+    .rail-pane::-webkit-scrollbar-thumb:hover,
+    .inspector-pane::-webkit-scrollbar-thumb:hover,
+    .heatmap-wrap::-webkit-scrollbar-thumb:hover {
+      background: var(--brand-accent);
+    }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .kpi-card {
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+    }
+    .kpi-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 13px; font-weight: 600; margin-top: 2px; }
+    .diff-before {
+      display: inline-block;
+      padding: 1px 6px;
+      background: rgba(244, 91, 105, 0.14);
+      border: 1px solid rgba(244, 91, 105, 0.35);
+      color: var(--state-error);
+    }
+    .diff-after {
+      display: inline-block;
+      padding: 1px 6px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--state-success);
+    }
+    .arm-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+    }
+    .arm-pill.commit { border-color: var(--state-success); color: var(--state-success); }
+    .arm-pill.pruned { border-color: var(--state-error); color: var(--state-error); }
+    .arm-pill.revert { border-color: var(--text-secondary); color: var(--text-secondary); }
+    .witness-card {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .sim-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .sim-chip {
+      padding: 3px 7px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+    }
+    .sim-chip.ok { border-color: var(--state-success); color: var(--state-success); }
+    .sim-chip.bad { border-color: var(--state-error); color: var(--state-error); }
     .rail-item {
       display: flex;
       flex-direction: column;
@@ -421,10 +506,10 @@
 
   <div class="subbar">
     <div class="tabs" role="tablist" aria-label="Inspector Views">
-      <button id="tab-dag" role="tab" aria-selected="true" class="active-tab" onclick="switchTab('dag')">[1] DAG Graph</button>
-      <button id="tab-heatmap" role="tab" aria-selected="false" onclick="switchTab('heatmap')">[2] Mutation Heatmap</button>
-      <button id="tab-diff" role="tab" aria-selected="false" onclick="switchTab('diff')">[3] Side-by-Side Diff</button>
-      <button id="tab-explain" role="tab" aria-selected="false" onclick="switchTab('explain')">[4] Causality &amp; Explain</button>
+      <button id="tab-dag" role="tab" aria-selected="true" class="active-tab" onclick="switchTab('dag')">[1] Graph</button>
+      <button id="tab-heatmap" role="tab" aria-selected="false" onclick="switchTab('heatmap')">[2] Mutations</button>
+      <button id="tab-diff" role="tab" aria-selected="false" onclick="switchTab('diff')">[3] Diff</button>
+      <button id="tab-explain" role="tab" aria-selected="false" onclick="switchTab('explain')">[4] Explain</button>
     </div>
     <div class="mono" style="color:var(--text-secondary)">
       Keys: ←/→ step tick · ↑/↓ switch timeline · Space play/pause · 1–4 switch view
@@ -490,19 +575,31 @@
       </div>
 
       <div id="view-heatmap" class="hidden">
-        <h2 class="panel-title">State-Mutation Heatmap (● Active · ▲ Converged · ✕ Pruned)</h2>
+        <div class="toolbar-row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 class="panel-title" style="margin:0">State Mutations Matrix (● Active · ▲ Converged · ✕ Pruned)</h2>
+          <div class="mono" style="font-size:11px;color:var(--text-secondary)">Click any cell to jump to (timeline, tick)</div>
+        </div>
         <div id="heatmapContainer" class="heatmap-wrap"></div>
+        <div id="heatmapDetail" class="callout" style="margin-top:8px">Hover or click a cell to inspect mutated keys.</div>
       </div>
 
       <div id="view-diff" class="hidden">
         <div class="toolbar-row" style="margin-bottom:8px">
           <span class="panel-title" style="margin:0">Cross-Timeline Diff</span>
-          <select id="diffLeft" aria-label="Left timeline"></select>
-          <span class="mono">vs</span>
-          <select id="diffRight" aria-label="Right timeline"></select>
+          <select id="diffLeft" aria-label="Left timeline" onchange="runDiff()"></select>
+          <button aria-label="Swap diff timelines" onclick="swapDiffTimelines()">⇄</button>
+          <select id="diffRight" aria-label="Right timeline" onchange="runDiff()"></select>
+          <label class="mono" style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer">
+            <input id="diffStructural" type="checkbox" style="min-width:auto" onchange="runDiff()" /> Structural
+          </label>
           <button onclick="runDiff()">Compare</button>
         </div>
         <div id="diffSummary" class="callout">Select two timelines to compare.</div>
+        <div id="diffKpis" class="kpi-row hidden">
+          <div class="kpi-card"><div class="kpi-label">First Divergence</div><div id="kpiFirstDiv" class="kpi-val">—</div></div>
+          <div class="kpi-card"><div class="kpi-label">Changed Ticks</div><div id="kpiChangedTicks" class="kpi-val" style="color:var(--brand-accent)">—</div></div>
+          <div class="kpi-card"><div class="kpi-label">Unchanged Ticks</div><div id="kpiUnchangedTicks" class="kpi-val" style="color:var(--state-success)">—</div></div>
+        </div>
         <table style="margin-top:10px">
           <thead>
             <tr><th>Tick · Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
@@ -514,14 +611,26 @@
       <div id="view-explain" class="hidden">
         <div class="toolbar-row" style="margin-bottom:8px">
           <span class="panel-title" style="margin:0">Constraint Causality &amp; What-If</span>
-          <select id="explainTl" aria-label="Timeline to explain"></select>
+          <select id="explainTl" aria-label="Timeline to explain" onchange="runExplain()"></select>
           <input id="whatIfInput" aria-label="What-if mutation" placeholder="What-If (e.g. Treasury=2000@0)" style="min-width:175px" />
           <input id="whatIfConstraint" aria-label="What-if constraint" placeholder="Constraint (e.g. Treasury >= 200)" style="min-width:175px" />
           <button onclick="runExplain()">Explain</button>
         </div>
         <div id="explainSummary" class="callout">Select a timeline and run Explain to compute its backward temporal slice.</div>
         <div id="explainDivergence" class="callout hidden" style="margin-top:8px"></div>
+        <div id="explainWitnessCard" class="witness-card hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong style="color:var(--state-error)">✕ Counterexample Witness &amp; Surviving Bounds</strong>
+            <span id="witnessConstraintBadge" class="badge err"></span>
+          </div>
+          <div id="witnessMeta" class="mono" style="margin-bottom:6px;color:var(--text-secondary)"></div>
+          <table>
+            <thead><tr><th>Parameter</th><th>Surviving Min</th><th>Surviving Max</th><th>Samples</th></tr></thead>
+            <tbody id="witnessBoundsBody"></tbody>
+          </table>
+        </div>
         <div id="explainWhatIf" class="callout hidden" style="margin-top:8px"></div>
+        <div id="explainSimStrip" class="sim-strip hidden"></div>
         <table style="margin-top:10px">
           <thead>
             <tr><th>Tick</th><th>Reason</th><th>Branch</th><th>Mutated Keys</th></tr>
@@ -986,41 +1095,63 @@
       });
     }
 
+    function swapDiffTimelines() {
+      const l = document.getElementById('diffLeft');
+      const r = document.getElementById('diffRight');
+      const tmp = l.value;
+      l.value = r.value;
+      r.value = tmp;
+      runDiff();
+    }
+
     async function runDiff() {
       if (!DATA) return;
       const leftId = Number(document.getElementById('diffLeft').value);
       const rightId = Number(document.getElementById('diffRight').value);
+      const structural = document.getElementById('diffStructural').checked;
       const summary = document.getElementById('diffSummary');
+      const kpis = document.getElementById('diffKpis');
       const tbody = document.getElementById('diffBody');
       tbody.innerHTML = '';
 
       if (!window.__EMBEDDED_TRACE__) {
         try {
-          const res = await fetch(`/api/diff?left=${leftId}&right=${rightId}&all_ticks=true`);
+          const res = await fetch(`/api/diff?left=${leftId}&right=${rightId}&all_ticks=true&structural=${structural}`);
           const report = await res.json();
           if (report.error) {
             summary.className = 'callout pruned';
             summary.textContent = report.error;
+            kpis.classList.add('hidden');
             return;
           }
+          kpis.classList.remove('hidden');
+          document.getElementById('kpiFirstDiv').textContent = report.identical
+            ? 'None'
+            : `#${String(report.first_diverging_timeline ?? leftId).padStart(2,'0')} t=${report.first_diverging_tick ?? 0}`;
+          document.getElementById('kpiChangedTicks').textContent = String(report.changed_ticks ?? 0);
+          document.getElementById('kpiUnchangedTicks').textContent = String(report.unchanged_ticks ?? 0);
+
           summary.className = report.identical ? 'callout ok' : 'callout pruned';
           if (report.identical) {
-            summary.textContent = `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical (${report.unchanged_ticks} unchanged ticks).`;
+            summary.textContent = `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical.`;
           } else {
             const tlStr = String(report.first_diverging_timeline ?? leftId).padStart(2, '0');
             const tkStr = report.first_diverging_tick ?? 0;
             const reasonStr = report.reason ? `: ${report.reason}` : '';
-            summary.textContent = `▲ Diverged at #${tlStr} t=${tkStr}${reasonStr} (${report.changed_ticks} changed, ${report.unchanged_ticks} unchanged ticks)`;
+            summary.textContent = `▲ Diverged at #${tlStr} t=${tkStr}${reasonStr}`;
           }
           const ticks = report.diverging_ticks && report.diverging_ticks.length > 0
             ? report.diverging_ticks
             : (report.key_diffs && report.key_diffs.length > 0
               ? [{ tick: report.first_diverging_tick ?? 0, key_diffs: report.key_diffs }]
               : []);
-          ticks.slice(0, 50).forEach(dt => {
+          ticks.slice(0, 60).forEach(dt => {
             (dt.key_diffs || []).forEach(kd => {
               const tr = document.createElement('tr');
-              tr.innerHTML = `<td>t=${dt.tick} · ${kd.state}</td><td>${formatVal(kd.before)}</td><td>${formatVal(kd.after)}</td><td class="delta">▲ CHANGED</td>`;
+              tr.className = 'clickable-row';
+              tr.onclick = () => jumpToTlTick(leftId, dt.tick);
+              const statusLbl = kd.before === null ? '+ ADDED' : (kd.after === null ? '- REMOVED' : '▲ CHANGED');
+              tr.innerHTML = `<td>t=${dt.tick} · <strong>${kd.state}</strong></td><td><span class="diff-before">${formatVal(kd.before)}</span></td><td><span class="diff-after">${formatVal(kd.after)}</span></td><td class="delta">${statusLbl}</td>`;
               tbody.appendChild(tr);
             });
           });
@@ -1033,9 +1164,11 @@
       if (!tlL || !tlR) return;
       const maxLen = Math.max(tlL.ticks.length, tlR.ticks.length);
       let firstDiv = null;
+      let changedCount = 0;
       for (let i = 0; i < maxLen; i++) {
         const a = tlL.ticks[i];
         const b = tlR.ticks[i];
+        let tickChanged = false;
         const keys = new Set([
           ...Object.keys(a ? a.values : {}),
           ...Object.keys(b ? b.values : {})
@@ -1044,13 +1177,22 @@
           const lv = a ? formatVal(a.values[k]) : '∅';
           const rv = b ? formatVal(b.values[k]) : '∅';
           if (lv !== rv) {
+            tickChanged = true;
             if (firstDiv === null) firstDiv = a ? a.tick : b.tick;
             const tr = document.createElement('tr');
-            tr.innerHTML = `<td>t=${a ? a.tick : b.tick} · ${k}</td><td>${lv}</td><td>${rv}</td><td class="delta">▲ CHANGED</td>`;
+            tr.className = 'clickable-row';
+            const tkNum = a ? a.tick : b.tick;
+            tr.onclick = () => jumpToTlTick(leftId, tkNum);
+            tr.innerHTML = `<td>t=${tkNum} · <strong>${k}</strong></td><td><span class="diff-before">${lv}</span></td><td><span class="diff-after">${rv}</span></td><td class="delta">▲ CHANGED</td>`;
             tbody.appendChild(tr);
           }
         });
+        if (tickChanged) changedCount++;
       }
+      kpis.classList.remove('hidden');
+      document.getElementById('kpiFirstDiv').textContent = firstDiv !== null ? `t=${firstDiv}` : 'None';
+      document.getElementById('kpiChangedTicks').textContent = String(changedCount);
+      document.getElementById('kpiUnchangedTicks').textContent = String(maxLen - changedCount);
       summary.className = firstDiv !== null ? 'callout pruned' : 'callout ok';
       summary.textContent = firstDiv !== null
         ? `▲ First divergence at t=${firstDiv} between #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')}`
@@ -1079,11 +1221,16 @@
       const constraint = (document.getElementById('whatIfConstraint').value || '').trim();
       const summary = document.getElementById('explainSummary');
       const divBox = document.getElementById('explainDivergence');
+      const wCard = document.getElementById('explainWitnessCard');
       const wiBox = document.getElementById('explainWhatIf');
+      const simStrip = document.getElementById('explainSimStrip');
       const tbody = document.getElementById('explainSliceBody');
       tbody.innerHTML = '';
       divBox.classList.add('hidden');
+      wCard.classList.add('hidden');
       wiBox.classList.add('hidden');
+      simStrip.classList.add('hidden');
+      simStrip.innerHTML = '';
 
       if (!window.__EMBEDDED_TRACE__) {
         try {
@@ -1103,14 +1250,41 @@
             divBox.classList.remove('hidden');
             divBox.textContent = rep.divergence.summary;
           }
+          if (rep.witness) {
+            wCard.classList.remove('hidden');
+            document.getElementById('witnessConstraintBadge').textContent = rep.witness.constraint_name;
+            document.getElementById('witnessMeta').textContent = `Violation at t=${rep.witness.violation_tick}: ${rep.witness.raw_violation}`;
+            const wb = document.getElementById('witnessBoundsBody');
+            wb.innerHTML = '';
+            (rep.witness.parameter_bounds || []).forEach(b => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `<td><strong>${b.key}</strong></td><td>${b.min ?? '∅'}</td><td>${b.max ?? '∅'}</td><td>${b.observed_values}</td>`;
+              wb.appendChild(tr);
+            });
+          }
           if (rep.what_if && rep.what_if.summary) {
             wiBox.classList.remove('hidden');
             wiBox.className = rep.what_if.survives ? 'callout ok' : 'callout pruned';
             wiBox.textContent = rep.what_if.summary;
+            const sims = rep.what_if.simulated_ticks || [];
+            if (sims.length > 0) {
+              simStrip.classList.remove('hidden');
+              sims.forEach(st => {
+                const chip = document.createElement('span');
+                chip.className = 'sim-chip ' + (st.satisfied ? 'ok' : 'bad');
+                chip.textContent = `t=${st.tick}: ${formatVal(st.value)} ${st.satisfied ? '●' : '✕'}`;
+                simStrip.appendChild(chip);
+              });
+            }
           }
           ((rep.slice && rep.slice.steps) || []).forEach(st => {
             const tr = document.createElement('tr');
-            const br = st.branch_event ? `${st.branch_event.branch_name} (${st.branch_event.arm_kind})` : '—';
+            tr.className = 'clickable-row';
+            tr.onclick = () => jumpToTlTick(rep.timeline_id, st.tick);
+            const armKind = st.branch_event ? st.branch_event.arm_kind : '';
+            const br = st.branch_event
+              ? `${st.branch_event.branch_name} <span class="arm-pill ${armKind}">${armKind}</span>`
+              : '—';
             const keys = Object.entries(st.changed_keys || {}).map(([k, v]) => `${k}=${formatVal(v)}`).join(', ') || '—';
             tr.innerHTML = `<td>t=${st.tick}</td><td>${st.reason}</td><td>${br}</td><td>${keys}</td>`;
             tbody.appendChild(tr);
@@ -1131,12 +1305,28 @@
 
     function renderHeatmap() {
       const container = document.getElementById('heatmapContainer');
+      const detail = document.getElementById('heatmapDetail');
       container.innerHTML = '';
-      if (!HEATMAP || !HEATMAP.timelines) {
+      if (!HEATMAP || !HEATMAP.timelines || HEATMAP.timelines.length === 0) {
         container.textContent = 'Heatmap unavailable.';
         return;
       }
       const maxM = Math.max(1, HEATMAP.max_mutations || 1);
+      const maxCells = Math.max(...HEATMAP.timelines.map(t => t.cells.length));
+
+      const hdr = document.createElement('div');
+      hdr.className = 'hm-row';
+      hdr.innerHTML = `<span class="hm-label" style="color:var(--brand-accent);font-weight:600">Timeline</span>`;
+      for (let c = 0; c < maxCells; c++) {
+        const th = document.createElement('span');
+        th.style.minWidth = '48px';
+        th.style.textAlign = 'center';
+        th.style.color = 'var(--text-muted)';
+        th.textContent = `t=${c}`;
+        hdr.appendChild(th);
+      }
+      container.appendChild(hdr);
+
       HEATMAP.timelines.forEach((htl, rIdx) => {
         const row = document.createElement('div');
         row.className = 'hm-row';
@@ -1156,9 +1346,16 @@
             ? 'rgba(244, 91, 105, 0.28)'
             : (cell.converged ? 'rgba(44, 199, 208, 0.25)' : `rgba(229, 169, 60, ${alpha.toFixed(2)})`);
           const cMarker = cell.pruned ? '✕' : (cell.converged ? '▲' : '●');
-          btn.textContent = `t${cell.tick}:${cell.mutations}${cMarker}`;
-          btn.title = cell.changed_keys.length ? `Changed: ${cell.changed_keys.join(', ')}` : 'No state mutations';
-          btn.onclick = () => selectNode(rIdx, cIdx);
+          btn.textContent = `${cell.mutations}${cMarker}`;
+          const info = cell.changed_keys.length
+            ? `${htl.name} @ t=${cell.tick}: ${cell.mutations} mutation(s) [${cell.changed_keys.join(', ')}]`
+            : `${htl.name} @ t=${cell.tick}: no state mutations`;
+          btn.title = info;
+          btn.onmouseenter = () => { detail.textContent = info; };
+          btn.onclick = () => {
+            detail.textContent = info;
+            selectNode(rIdx, cIdx);
+          };
           row.appendChild(btn);
         });
         container.appendChild(row);
