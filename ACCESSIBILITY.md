@@ -44,4 +44,4 @@ Trace never communicates timeline, constraint, or verification state by colour a
 ## 5. Audit & Feedback
 
 - Detailed verification findings and automated test coverage are documented in [docs/WCAG_AUDIT.md](docs/WCAG_AUDIT.md).
-- To report an accessibility barrier, please open an issue using our [Bug Report template](.github/ISSUE_TEMPLATE/bug_report.yml).
+- To report an accessibility barrier, please open an issue via [GitHub Issues](https://github.com/veyll-lang/trace/issues/new/choose).
