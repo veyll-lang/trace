@@ -159,6 +159,19 @@ impl TraceCursor {
         self.cursor_idx
     }
 
+    pub fn tick_count(&self) -> usize {
+        self.active_timeline().ticks.len()
+    }
+
+    pub fn progress_pct(&self) -> f64 {
+        let len = self.tick_count();
+        if len <= 1 {
+            100.0
+        } else {
+            (self.cursor_idx as f64 / (len - 1) as f64) * 100.0
+        }
+    }
+
     pub fn current_tick(&self) -> i64 {
         self.current_snapshot().map(|tk| tk.tick).unwrap_or(0)
     }

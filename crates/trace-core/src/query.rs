@@ -32,6 +32,7 @@ enum BoolNode {
     Not(Box<BoolNode>),
     BetweenTicks(i64, i64),
     Changed(String),
+    IsEmpty(String),
     RegexMatch {
         path: String,
         regex: Regex,
@@ -271,10 +272,17 @@ fn split_query_clauses<'a>(
         let desc = match ord_str.as_str() {
             "tick desc" | "desc" => true,
             "tick asc" | "asc" | "tick" => false,
+            "timeline desc" => {
+                // Sort by timeline_id descending
+                return Ok((rest[..idx].trim(), select_cols, Some(true), limit_n));
+            }
+            "timeline asc" | "timeline" => {
+                return Ok((rest[..idx].trim(), select_cols, Some(false), limit_n));
+            }
             _ => {
                 return Err(TraceError::InvalidQuery(
                     full_expr.to_string(),
-                    "expected `order by tick [asc|desc]`".into(),
+                    "expected `order by tick|timeline [asc|desc]`".into(),
                 ));
             }
         };
@@ -589,6 +597,16 @@ fn parse_predicate_atom(atom: &str, full_expr: &str) -> Result<BoolNode, TraceEr
         return Ok(BoolNode::Changed(inner.trim().to_string()));
     }
 
+    if let Some(rest) = strip_prefix_ci(trimmed, "is_empty(") {
+        let inner = rest.strip_suffix(')').ok_or_else(|| {
+            TraceError::InvalidQuery(
+                full_expr.to_string(),
+                "expected ')' in is_empty(...)".into(),
+            )
+        })?;
+        return Ok(BoolNode::IsEmpty(inner.trim().to_string()));
+    }
+
     for (sym, negated) in [("!~", true), ("=~", false)] {
         if let Some(idx) = trimmed.find(sym) {
             let lhs = trimmed[..idx].trim();
@@ -685,6 +703,14 @@ fn eval_bool_node(node: &BoolNode, timeline: &TraceTimeline, idx: usize) -> bool
             let curr = resolve_value_path(&timeline.ticks[idx].values, path);
             prev != curr
         }
+        BoolNode::IsEmpty(path) => match resolve_value_path(&timeline.ticks[idx].values, path) {
+            None => true,
+            Some(StateValue::List(v)) | Some(StateValue::Tuple(v)) => v.is_empty(),
+            Some(StateValue::Map(m)) => m.is_empty(),
+            Some(StateValue::String(s)) => s.is_empty(),
+            Some(StateValue::Struct { fields, .. }) => fields.is_empty(),
+            _ => false,
+        },
         BoolNode::RegexMatch {
             path,
             regex,

@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-26
+
+### Added
+- `trace-core::query`: Added `is_empty(<path>)` predicate and `order by timeline [asc|desc]`.
+- `trace-core::watch`: Added `clamp(val, lo, hi)` and `round(val)` built-in functions.
+- `trace-core::cursor`: Added `tick_count()` and `progress_pct()` helpers.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

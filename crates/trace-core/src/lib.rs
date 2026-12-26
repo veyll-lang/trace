@@ -516,4 +516,26 @@ mod tests {
         let snap = ing.snapshot_trace(&full.source_file);
         assert!(snap.timelines.iter().all(|tl| tl.ticks.len() <= 2));
     }
+
+    #[test]
+    fn test_v031_is_empty_clamp_round_and_progress() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "clamp(Balance, 0, 500)").unwrap(),
+            StateValue::Int(500)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "round(3.6)").unwrap(),
+            StateValue::Int(4)
+        );
+
+        let q_empty = execute_query(&trace, "where is_empty(MissingKey) limit 2").unwrap();
+        assert_eq!(q_empty.count, 2);
+
+        let mut cur = TraceCursor::new(trace).unwrap();
+        assert_eq!(cur.progress_pct(), 0.0);
+        let _ = cur.goto_tick(cur.active_timeline().max_tick);
+        assert_eq!(cur.progress_pct(), 100.0);
+    }
 }

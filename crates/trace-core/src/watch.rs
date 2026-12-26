@@ -400,8 +400,10 @@ impl<'a> ExprParser<'a> {
                     return apply_arith(cur_val, prev_val, '-', self.raw);
                 }
 
-                if matches!(name.as_str(), "abs" | "min" | "max" | "len")
-                    && matches!(self.peek(), Some(ExprToken::LParen))
+                if matches!(
+                    name.as_str(),
+                    "abs" | "min" | "max" | "len" | "clamp" | "round"
+                ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
                 }
@@ -465,6 +467,56 @@ impl<'a> ExprParser<'a> {
                     _ => Err(TraceError::InvalidWatch(
                         self.raw.to_string(),
                         "abs() requires numeric argument".to_string(),
+                    )),
+                }
+            }
+            "round" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after round(...)".to_string(),
+                    ));
+                }
+                match arg1 {
+                    StateValue::Int(i) => Ok(StateValue::Int(i)),
+                    StateValue::Float(f) => Ok(StateValue::Int(f.round() as i64)),
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "round() requires numeric argument".to_string(),
+                    )),
+                }
+            }
+            "clamp" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' after value in clamp(val, lo, hi)".to_string(),
+                    ));
+                }
+                let lo = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' after lo in clamp(val, lo, hi)".to_string(),
+                    ));
+                }
+                let hi = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after clamp(val, lo, hi)".to_string(),
+                    ));
+                }
+                match (arg1, lo, hi) {
+                    (StateValue::Int(v), StateValue::Int(l), StateValue::Int(h)) => {
+                        Ok(StateValue::Int(v.clamp(l, h)))
+                    }
+                    (StateValue::Float(v), StateValue::Float(l), StateValue::Float(h)) => {
+                        Ok(StateValue::Float(v.clamp(l, h)))
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "clamp() requires matching Int or Float arguments".to_string(),
                     )),
                 }
             }
