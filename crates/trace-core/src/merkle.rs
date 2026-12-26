@@ -130,7 +130,7 @@ enum MerkleNode {
 }
 
 /// Inclusion proof for a single state key against a Merkle root.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MerkleProof {
     pub key: String,
     pub siblings: Vec<(bool, u16, [u8; 32])>,

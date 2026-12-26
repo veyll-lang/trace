@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod audit;
 pub mod breakpoint;
 pub mod causality;
 pub mod ci_report;
@@ -14,6 +15,11 @@ pub mod ndjson;
 pub mod query;
 pub mod watch;
 
+pub use audit::{
+    create_audit_receipt, create_proof_attestation, verify_audit_receipt, verify_proof_attestation,
+    verify_proof_directory, AuditReceipt, BatchProofReport, ProofAttestation,
+    ProofVerificationResult,
+};
 pub use breakpoint::{eval_cmp, parse_breakpoint, parse_labeled_breakpoint, Breakpoint, CmpOp};
 pub use causality::{
     backward_temporal_slice, evaluate_what_if, explain_all_pruned, explain_violation,
@@ -758,5 +764,45 @@ mod tests {
             sarif["runs"][0]["properties"]["constraint_name"],
             serde_json::json!("NonNeg")
         );
+    }
+
+    #[test]
+    fn test_v080_proof_attestation_batch_and_audit_receipt() {
+        let path = fixture_path("ledger.vyltrace");
+        let bytes = std::fs::read(&path).unwrap();
+        let trace = VylTrace::from_file(&path).unwrap();
+        let tl_id = trace.timelines[0].id;
+
+        let mut att = create_proof_attestation(&trace, Some(&bytes), tl_id, 1, "Balance").unwrap();
+        let ok_res = verify_proof_attestation(&att, Some(&trace));
+        assert!(ok_res.valid);
+
+        // Tamper value -> must fail
+        att.value = StateValue::Int(999_999);
+        let bad_res = verify_proof_attestation(&att, Some(&trace));
+        assert!(!bad_res.valid);
+
+        // Batch directory verification
+        let dir = std::env::temp_dir().join("veyl_trace_v080_proofs_test");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let valid_att =
+            create_proof_attestation(&trace, Some(&bytes), tl_id, 0, "Balance").unwrap();
+        std::fs::write(
+            dir.join("01_valid.vylproof"),
+            serde_json::to_string_pretty(&valid_att).unwrap(),
+        )
+        .unwrap();
+        let batch_ok = verify_proof_directory(&dir, Some(&trace)).unwrap();
+        assert!(batch_ok.valid);
+        assert_eq!(batch_ok.verified, 1);
+
+        // Audit receipt
+        let mut receipt = create_audit_receipt(&path).unwrap();
+        assert!(receipt.valid);
+        assert!(verify_audit_receipt(&receipt, Some(&path)).unwrap());
+        receipt.verified_ticks = 999;
+        assert!(!verify_audit_receipt(&receipt, Some(&path)).unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
