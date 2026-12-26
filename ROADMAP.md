@@ -114,6 +114,11 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [ ] **SemVer & LTS:** Strict Semantic Versioning across all 6 crates and an 18-month Long-Term Support window aligned with `veyll-lang/veyll` 1.0.0
 - [ ] **Migration & Operator Guide:** Complete `0.x -> 1.0` upgrade guide and CI/IDE deployment playbook
 
+### 2.0.0 — Distributed Causal Traces & Multi-Platform Scale
+
+- [ ] **macOS CI & Tier-1 Runner Matrix:** Re-enable `macos-latest` (`aarch64` / `x86_64`) in `.github/workflows/ci.yml` for unit, integration, and determinism verification
+- [ ] **Distributed Causal Timelines:** Inspect multi-node `state X(node, t)` and Hybrid Logical Clock (HLC) causal graphs aligned with `veyll-lang/veyll` 2.0.0
+
 ---
 
 ## Cross-Cutting Standards

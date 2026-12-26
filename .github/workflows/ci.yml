@@ -6,12 +6,27 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  fmt:
-    name: Format
+  # ── Stage 0: Fast Preflight ──────────────────────────────────────────────
+  preflight:
+    name: Preflight & Workspace Graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo metadata --locked --no-deps > /dev/null
+
+  # ── Stage 1: Parallel Static Checks, Audits & Unit Tests ─────────────────
+  format:
+    name: Format (rustfmt)
+    needs: [preflight]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,45 +36,159 @@ jobs:
       - run: cargo fmt --all -- --check
 
   clippy:
-    name: Clippy
+    name: Lint (clippy)
+    needs: [preflight]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
-  unit:
-    name: Unit Tests
-    needs: [fmt, clippy]
+  safety-and-offline-audit:
+    name: Safety, Determinism & Offline Audit
+    needs: [preflight]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify #![forbid(unsafe_code)] in core and dap
+        shell: bash
+        run: |
+          grep -q '#!\[forbid(unsafe_code)\]' crates/trace-core/src/lib.rs
+          grep -q '#!\[forbid(unsafe_code)\]' crates/trace-dap/src/lib.rs
+      - name: Verify zero HashMap/HashSet in trace-core
+        shell: bash
+        run: |
+          if grep -rnE '\b(HashMap|HashSet)\b' crates/trace-core/src/; then
+            echo "HashMap/HashSet is forbidden in trace-core"
+            exit 1
+          fi
+      - name: Verify zero external CDNs in trace-web
+        shell: bash
+        run: |
+          if sed 's|http://www\.w3\.org/2000/svg||g' crates/trace-web/src/index.html | grep -nE 'https?://'; then
+            echo "External CDN URL found in trace-web/src/index.html"
+            exit 1
+          fi
+
+  unit-tests:
+    name: Unit Tests (${{ matrix.os }})
+    needs: [preflight]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest deferred until v2.0.0
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --lib
 
-  integration:
-    name: Integration Tests
-    needs: [fmt, clippy]
-    runs-on: ubuntu-latest
+  # ── Stage 2: Parallel Integration, Fixtures & DAP/Exporter Branches ──────
+  integration-tests:
+    name: Integration Tests (${{ matrix.os }})
+    needs: [unit-tests, clippy]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest deferred until v2.0.0
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --workspace --tests
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p veyl-trace --test integration
 
-  determinism:
-    name: Replay & Export Determinism
-    needs: [unit, integration]
+  fixtures-and-compression:
+    name: Fixtures, Zstd & Checkpoint Index
+    needs: [unit-tests, clippy]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --bin veyl-trace
-      - run: |
-          ./target/release/veyl-trace verify fixtures/ledger.vyltrace
-          ./target/release/veyl-trace verify fixtures/consensus.vyltrace
-          ./target/release/veyl-trace verify fixtures/pendulum.vyltrace
-          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/a.ndjson
-          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/b.ndjson
-          diff -u /tmp/a.ndjson /tmp/b.ndjson
+      - shell: bash
+        run: |
+          for f in fixtures/*.vyltrace; do
+            ./target/release/veyl-trace verify --strict "$f"
+          done
+          ./target/release/veyl-trace verify --format sarif fixtures/ledger.vyltrace > /tmp/verify.sarif
+          ./target/release/veyl-trace verify --format junit fixtures/ledger.vyltrace > /tmp/verify.junit
+          ./target/release/veyl-trace compress -o /tmp/ledger.vyltrace.zst fixtures/ledger.vyltrace
+          ./target/release/veyl-trace verify --strict /tmp/ledger.vyltrace.zst
+          ./target/release/veyl-trace index -o /tmp/ledger.vyltrace.idx fixtures/ledger.vyltrace
+          ./target/release/veyl-trace inspect --indexed --timeline 9 --tick 1 fixtures/ledger.vyltrace
+
+  dap-and-exporters:
+    name: DAP Binary & Exporters
+    needs: [unit-tests, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin veyl-trace --bin veyl-trace-dap
+      - shell: bash
+        run: |
+          for fmt in dot mermaid ndjson csv markdown; do
+            ./target/release/veyl-trace export --format "$fmt" fixtures/ledger.vyltrace > "/tmp/out.$fmt"
+          done
+
+  # ── Stage 3: Determinism Convergence Gate ────────────────────────────────
+  determinism-gate:
+    name: Cross-Run Determinism Gate
+    needs: [integration-tests, fixtures-and-compression, dap-and-exporters]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin veyl-trace
+      - shell: bash
+        run: |
+          ./target/release/veyl-trace verify --format sarif fixtures/ledger.vyltrace > /tmp/s1.json
+          ./target/release/veyl-trace verify --format sarif fixtures/ledger.vyltrace > /tmp/s2.json
+          diff -u /tmp/s1.json /tmp/s2.json
+
+          ./target/release/veyl-trace diff --timelines 9,12 --all-ticks --json fixtures/ledger.vyltrace > /tmp/d1.json
+          ./target/release/veyl-trace diff --timelines 9,12 --all-ticks --json fixtures/ledger.vyltrace > /tmp/d2.json
+          diff -u /tmp/d1.json /tmp/d2.json
+
+          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/n1.ndjson
+          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/n2.ndjson
+          diff -u /tmp/n1.ndjson /tmp/n2.ndjson
+
+          ./target/release/veyl-trace export --format markdown fixtures/ledger.vyltrace > /tmp/m1.md
+          ./target/release/veyl-trace export --format markdown fixtures/ledger.vyltrace > /tmp/m2.md
+          diff -u /tmp/m1.md /tmp/m2.md
+
+  # ── Stage 4: Branch-Protection Convergence Gate ──────────────────────────
+  ci-gate:
+    name: CI Gate
+    needs:
+      - format
+      - clippy
+      - safety-and-offline-audit
+      - unit-tests
+      - integration-tests
+      - fixtures-and-compression
+      - dap-and-exporters
+      - determinism-gate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check all upstream jobs succeeded
+        shell: bash
+        run: |
+          for res in "${{ needs.format.result }}" "${{ needs.clippy.result }}" "${{ needs.safety-and-offline-audit.result }}" "${{ needs.unit-tests.result }}" "${{ needs.integration-tests.result }}" "${{ needs.fixtures-and-compression.result }}" "${{ needs.dap-and-exporters.result }}" "${{ needs.determinism-gate.result }}"; do
+            if [ "$res" != "success" ]; then
+              echo "Upstream job failed or was cancelled (status: $res)"
+              exit 1
+            fi
+          done
