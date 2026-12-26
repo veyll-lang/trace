@@ -9,6 +9,7 @@ description = "Deterministic .vyltrace v1.0 loader, BLAKE3 Merkle verifier, O(1)
 [dependencies]
 blake3.workspace = true
 hex.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

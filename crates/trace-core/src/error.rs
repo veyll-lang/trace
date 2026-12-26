@@ -30,6 +30,9 @@ pub enum TraceError {
     #[error("Invalid query '{0}': {1}")]
     InvalidQuery(String, String),
 
+    #[error("Invalid watch expression '{0}': {1}")]
+    InvalidWatch(String, String),
+
     #[error("Invalid NDJSON event on line {line}: {message}")]
     InvalidNdjson { line: usize, message: String },
 }

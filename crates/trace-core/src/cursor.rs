@@ -1,6 +1,7 @@
 use crate::breakpoint::{eval_cmp, Breakpoint};
 use crate::error::TraceError;
 use crate::model::{hash_str_matches, StateValue, TraceTick, TraceTimeline, VylTrace};
+use crate::watch::resolve_value_path;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -345,6 +346,49 @@ impl TraceCursor {
             }
         }
         moves
+    }
+
+    /// Jump forward to the next tick where `path` changes value compared to its predecessor.
+    pub fn goto_next_change(&mut self, path: &str) -> Option<CursorMove> {
+        let ticks = &self.active_timeline().ticks;
+        let start = self.cursor_idx;
+        let mut target_idx = None;
+        for idx in (start + 1)..ticks.len() {
+            let prev = resolve_value_path(&ticks[idx - 1].values, path);
+            let curr = resolve_value_path(&ticks[idx].values, path);
+            if prev != curr {
+                target_idx = Some(idx);
+                break;
+            }
+        }
+        let idx = target_idx?;
+        let prev = ticks[start].clone();
+        self.cursor_idx = idx;
+        let next = self.active_timeline().ticks[idx].clone();
+        Some(self.build_move(&prev, &next, "forward"))
+    }
+
+    /// Jump backward to the previous tick where `path` changed value compared to its predecessor.
+    pub fn goto_prev_change(&mut self, path: &str) -> Option<CursorMove> {
+        if self.cursor_idx == 0 {
+            return None;
+        }
+        let ticks = &self.active_timeline().ticks;
+        let start = self.cursor_idx;
+        let mut target_idx = None;
+        for idx in (1..start).rev() {
+            let prev = resolve_value_path(&ticks[idx - 1].values, path);
+            let curr = resolve_value_path(&ticks[idx].values, path);
+            if prev != curr {
+                target_idx = Some(idx);
+                break;
+            }
+        }
+        let idx = target_idx?;
+        let prev = ticks[start].clone();
+        self.cursor_idx = idx;
+        let next = self.active_timeline().ticks[idx].clone();
+        Some(self.build_move(&prev, &next, "backward"))
     }
 
     pub fn add_breakpoint(&mut self, bp: Breakpoint) {
