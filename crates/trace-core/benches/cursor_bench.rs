@@ -1,5 +1,6 @@
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 use std::collections::BTreeMap;
+use std::hint::black_box;
 use trace_core::{
     MerkleTree, StateValue, TraceCursor, TraceTick, TraceTimeline, VylTrace, CANONICAL_FLOAT_MODE,
     VYLTRACE_SCHEMA_VERSION,
