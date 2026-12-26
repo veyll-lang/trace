@@ -52,6 +52,12 @@ pub fn verification_to_sarif(file: &str, report: &VerificationReport) -> Value {
                     }]
                 }
             },
+            "properties": {
+                "verifiedTicks": report.verified_ticks,
+                "totalTicks": report.total_ticks,
+                "schemaVersion": report.schema_version,
+                "valid": report.valid
+            },
             "results": results
         }]
     })
@@ -98,6 +104,10 @@ pub fn query_to_sarif(file: &str, result: &QueryResult) -> Value {
                     }]
                 }
             },
+            "properties": {
+                "query": result.query,
+                "hitCount": result.count
+            },
             "results": results
         }]
     })
@@ -110,7 +120,10 @@ pub fn verification_to_junit(file: &str, report: &VerificationReport) -> String 
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     let _ = writeln!(
         out,
-        "<testsuites>\n  <testsuite name=\"veyl-trace.verify\" tests=\"{tests}\" failures=\"{failures}\">"
+        "<testsuites>\n  <testsuite name=\"veyl-trace.verify\" tests=\"{tests}\" failures=\"{failures}\">\n    <properties>\n      <property name=\"verified_ticks\" value=\"{}\" />\n      <property name=\"total_ticks\" value=\"{}\" />\n      <property name=\"schema_version\" value=\"{}\" />\n    </properties>",
+        report.verified_ticks,
+        report.total_ticks,
+        xml_escape(&report.schema_version)
     );
     if report.mismatches.is_empty() {
         let _ = writeln!(
@@ -143,7 +156,9 @@ pub fn query_to_junit(file: &str, result: &QueryResult) -> String {
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     let _ = writeln!(
         out,
-        "<testsuites>\n  <testsuite name=\"veyl-trace.query\" tests=\"{tests}\" failures=\"0\">"
+        "<testsuites>\n  <testsuite name=\"veyl-trace.query\" tests=\"{tests}\" failures=\"0\">\n    <properties>\n      <property name=\"query\" value=\"{}\" />\n      <property name=\"hit_count\" value=\"{}\" />\n    </properties>",
+        xml_escape(&result.query),
+        result.count
     );
     if result.hits.is_empty() {
         let _ = writeln!(

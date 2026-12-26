@@ -30,8 +30,9 @@ pub use indexed::{
     CheckpointRecord, IndexedTraceReader, TraceIndex, TraceIndexHeader, INDEX_MAGIC, INDEX_VERSION,
 };
 pub use merkle::{
-    canonical_f64_bits, hash_state_value, prove_tick_key, verify_trace, verify_trace_strict,
-    IntegrityMismatch, MerkleProof, MerkleTree, MismatchKind, VerificationReport,
+    canonical_f64_bits, hash_state_value, prove_tick_key, verify_key_proof, verify_trace,
+    verify_trace_strict, IntegrityMismatch, MerkleProof, MerkleTree, MismatchKind,
+    VerificationReport,
 };
 pub use model::{
     hash_str_matches, StateHash, StateValue, TraceBranchEvent, TraceConverged, TracePruned,
@@ -567,6 +568,20 @@ mod tests {
         let (lbl, bp) = parse_labeled_breakpoint("[low_bal] Balance(t) < 200").unwrap();
         assert_eq!(lbl.as_deref(), Some("low_bal"));
         assert!(matches!(bp, Breakpoint::OnStateCondition { .. }));
+    }
+
+    #[test]
+    fn test_v042_verify_key_proof_and_ci_properties() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl_id = trace.timelines[0].id;
+        let proof = prove_tick_key(&trace, tl_id, 0, "Balance").unwrap();
+        assert!(verify_key_proof(&trace, tl_id, 0, "Balance", &proof).unwrap());
+
+        let rep = verify_trace(&trace);
+        let sarif = verification_to_sarif("fixtures/ledger.vyltrace", &rep);
+        assert_eq!(sarif["runs"][0]["properties"]["valid"], true);
+        let junit = verification_to_junit("fixtures/ledger.vyltrace", &rep);
+        assert!(junit.contains("<properties>"));
     }
 
     #[test]

@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-26
+
+### Added
+- `trace-core::merkle`: Added `verify_key_proof()` for verifying per-key `MerkleProof` attestations against a `.vyltrace` bundle.
+- `trace-core::ci_report`: Added `runs[0].properties` to SARIF v2.1.0 and `<properties>` metadata blocks to JUnit XML outputs.
+- `veyl-trace`: Added `--unified` flag to `diff` using `format_unified_diff`.
+
 ## [0.4.1] - 2026-12-26
 
 ### Added

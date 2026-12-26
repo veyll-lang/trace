@@ -6,8 +6,8 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use trace_core::{
-    diff_timelines, diff_traces_with_options, execute_query, export_trace, query_to_junit,
-    query_to_sarif, verification_to_junit, verification_to_sarif, verify_trace,
+    diff_timelines, diff_traces_with_options, execute_query, export_trace, format_unified_diff,
+    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, verify_trace,
     verify_trace_strict, DiffOptions, ExportFormat, IndexedTraceReader, ReportFormat, TraceIndex,
     VylTrace,
 };
@@ -92,6 +92,9 @@ enum Commands {
         /// Report all diverging ticks instead of stopping at the first.
         #[arg(long)]
         all_ticks: bool,
+        /// Format text output as a unified diff.
+        #[arg(long)]
+        unified: bool,
         /// Comma-separated state keys to ignore during diffing.
         #[arg(long)]
         ignore_keys: Option<String>,
@@ -388,6 +391,7 @@ fn run() -> Result<ExitCode> {
             structural,
             ignore_metadata,
             all_ticks,
+            unified,
             ignore_keys,
             only_keys,
             left,
@@ -433,6 +437,8 @@ fn run() -> Result<ExitCode> {
 
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
+            } else if unified {
+                print!("{}", format_unified_diff(&report));
             } else if report.identical {
                 println!("● IDENTICAL traces ({})", left.display());
             } else {

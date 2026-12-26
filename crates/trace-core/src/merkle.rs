@@ -444,6 +444,31 @@ pub fn prove_tick_key(
     })
 }
 
+/// Verify a `MerkleProof` for `key` at `(timeline_id, tick)` against the tick's recorded `root_hash`.
+pub fn verify_key_proof(
+    trace: &VylTrace,
+    timeline_id: u64,
+    tick: i64,
+    key: &str,
+    proof: &MerkleProof,
+) -> Result<bool, TraceError> {
+    let tl = trace
+        .timelines
+        .iter()
+        .find(|t| t.id == timeline_id)
+        .ok_or(TraceError::TimelineNotFound(timeline_id))?;
+    let tk = tl
+        .ticks
+        .iter()
+        .find(|t| t.tick == tick)
+        .ok_or(TraceError::TickNotFound { timeline_id, tick })?;
+    let val = tk.values.get(key).ok_or_else(|| {
+        TraceError::InvalidQuery(key.to_string(), "state key not found at tick".to_string())
+    })?;
+    let root = MerkleTree::from_values(&tk.values).root_hash();
+    Ok(root.to_string() == tk.root_hash && proof.verify(root, key, val))
+}
+
 fn verify_trace_inner(trace: &VylTrace, strict: bool) -> VerificationReport {
     let mut mismatches = Vec::new();
     let mut verified_ticks = 0usize;
