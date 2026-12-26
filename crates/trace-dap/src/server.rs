@@ -771,6 +771,8 @@ impl DapServer {
                         Ok(rep) => format!("{} | {}", rep.summary, rep.divergence.summary),
                         Err(e) => format!("explain error: {e}"),
                     }
+                } else if expr.eq_ignore_ascii_case("audit") {
+                    trace_core::verify_trace(session.trace()).summary_line()
                 } else {
                     self.evaluate_expr(session, expr)
                 };

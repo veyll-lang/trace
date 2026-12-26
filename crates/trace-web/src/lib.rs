@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 use trace_core::{
-    compute_deltas, diff_timelines, execute_query, explain_all_pruned, explain_violation,
-    parse_what_if_spec, prove_tick_key, verify_key_proof, verify_trace, DiffOptions,
-    VerificationReport, VylTrace,
+    compute_deltas, create_audit_receipt, diff_timelines, execute_query, explain_all_pruned,
+    explain_violation, parse_what_if_spec, prove_tick_key, verify_key_proof, verify_trace,
+    DiffOptions, VerificationReport, VylTrace,
 };
 use trace_engine::TraceSession;
 
@@ -176,6 +176,18 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
         let heatmap = build_heatmap(session.trace());
         let json = serde_json::to_string(&heatmap).unwrap_or_else(|_| "{}".to_string());
         return json_response(json);
+    }
+    if url == "/api/audit" {
+        match create_audit_receipt(session.source_path()) {
+            Ok(receipt) => {
+                let json = serde_json::to_string(&receipt).unwrap_or_else(|_| "{}".to_string());
+                return json_response(json);
+            }
+            Err(e) => {
+                let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                return json_response(json);
+            }
+        }
     }
     if url == "/api/stats" {
         let trace = session.trace();
@@ -495,6 +507,14 @@ mod tests {
 
         let ea_resp = route_request(&session, "/api/explain/all");
         assert_eq!(ea_resp.status_code(), StatusCode(200));
+
+        let a_resp = route_request(&session, "/api/audit");
+        assert_eq!(a_resp.status_code(), StatusCode(200));
+        let mut a_body = String::new();
+        std::io::Read::read_to_string(&mut a_resp.into_reader(), &mut a_body).unwrap();
+        let a_json: serde_json::Value = serde_json::from_str(&a_body).unwrap();
+        assert!(a_json.get("receipt_hash").is_some());
+        assert_eq!(a_json["valid"], serde_json::json!(true));
     }
 
     #[test]

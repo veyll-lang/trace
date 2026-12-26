@@ -632,6 +632,14 @@ impl TuiApp {
                     Err(e) => self.status_message = e.to_string(),
                 }
             }
+            "audit" => {
+                let rep = trace_core::verify_trace(self.session.trace());
+                self.status_message = format!(
+                    "{} ({} timelines)",
+                    rep.summary_line(),
+                    self.session.trace().timelines.len()
+                );
+            }
             "help" => self.show_help = true,
             "quit" | "q" => self.should_quit = true,
             other => {

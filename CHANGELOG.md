@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.3] - 2026-12-26
+
+### Added
+- `trace-web`: Added `GET /api/audit` endpoint returning a tamper-evident `AuditReceipt` JSON payload.
+- `trace-tui`: Added `:audit` command palette action reporting Merkle verification summary and timeline count.
+- `trace-dap`: Added `audit` expression evaluation returning the trace's `VerificationReport::summary_line()`.
+
 ## [0.8.2] - 2026-12-26
 
 ### Added

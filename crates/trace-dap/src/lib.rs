@@ -73,6 +73,9 @@ mod tests {
         input.push_str(&frame(
             &json!({"seq": 20, "type": "request", "command": "evaluate", "arguments": {"expression": "explain"}}),
         ));
+        input.push_str(&frame(
+            &json!({"seq": 21, "type": "request", "command": "evaluate", "arguments": {"expression": "audit"}}),
+        ));
         input.push_str(&frame(&json!({"seq": 17, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 1, "condition": "???"}]}})));
         input.push_str(&frame(
             &json!({"seq": 18, "type": "request", "command": "disconnect", "arguments": {}}),
@@ -137,7 +140,7 @@ mod tests {
         assert!(explain_eval["body"]["result"]
             .as_str()
             .unwrap()
-            .contains("backward slice"));
+            .contains("● VERIFIED"));
 
         let bad_bp_resp = msgs
             .iter()
