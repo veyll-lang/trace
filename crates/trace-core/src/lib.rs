@@ -21,8 +21,8 @@ pub use cursor::{
     compute_deltas, CursorMove, StateDelta, TimelineStatus, TimelineSummary, TraceCursor,
 };
 pub use diff::{
-    diff_timelines, diff_traces, diff_traces_with_options, DiffOptions, DivergingTick,
-    TraceDiffReport,
+    diff_timelines, diff_traces, diff_traces_with_options, format_unified_diff, DiffOptions,
+    DivergingTick, TraceDiffReport,
 };
 pub use error::TraceError;
 pub use export::{export_trace, ExportFormat};
@@ -537,5 +537,23 @@ mod tests {
         assert_eq!(cur.progress_pct(), 0.0);
         let _ = cur.goto_tick(cur.active_timeline().max_tick);
         assert_eq!(cur.progress_pct(), 100.0);
+    }
+
+    #[test]
+    fn test_v032_index_verify_blake3_and_unified_diff() {
+        let trace_path = fixture_path("ledger.vyltrace");
+        let idx = TraceIndex::build_from_file(&trace_path).unwrap();
+        let idx_path = std::env::temp_dir().join("veyl_trace_v032.vyltrace.idx");
+        idx.write_to_file(&idx_path).unwrap();
+
+        let mut reader = IndexedTraceReader::open(&trace_path, &idx_path).unwrap();
+        assert!(reader.verify_source_blake3().unwrap());
+        let _ = std::fs::remove_file(&idx_path);
+
+        let full = VylTrace::from_file(&trace_path).unwrap();
+        let diff = diff_timelines(&full, 9, 12, DiffOptions::default()).unwrap();
+        let unified = format_unified_diff(&diff);
+        assert!(unified.contains("--- left"));
+        assert!(unified.contains("+++ right"));
     }
 }

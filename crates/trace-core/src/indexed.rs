@@ -238,6 +238,21 @@ impl IndexedTraceReader {
         self.index.records.len()
     }
 
+    /// Re-hash the `.vyltrace` source file and verify it matches `header.source_blake3`.
+    pub fn verify_source_blake3(&mut self) -> Result<bool, TraceError> {
+        self.file.seek(SeekFrom::Start(0))?;
+        let mut hasher = blake3::Hasher::new();
+        let mut buf = [0u8; 8192];
+        loop {
+            let n = self.file.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
+        Ok(*hasher.finalize().as_bytes() == self.index.header.source_blake3)
+    }
+
     /// Materialize a single `TraceTick` in $O(\log T)$ without loading the rest of the trace.
     pub fn get_tick(&mut self, timeline_id: u64, tick: i64) -> Result<TraceTick, TraceError> {
         let rec = self

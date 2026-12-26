@@ -351,3 +351,37 @@ fn collect_timeline_divergences(
     }
     (out, unchanged)
 }
+
+/// Format a `TraceDiffReport` as a deterministic unified text diff.
+pub fn format_unified_diff(report: &TraceDiffReport) -> String {
+    use std::fmt::Write;
+    if report.identical {
+        return format!(
+            "● IDENTICAL ({} unchanged tick(s))\n",
+            report.unchanged_ticks
+        );
+    }
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "--- left  ({})\n+++ right ({})",
+        report.left_hash, report.right_hash
+    );
+    let _ = writeln!(
+        out,
+        "@@ timeline #{:02}, t={} (changed={}, unchanged={}) @@",
+        report.first_diverging_timeline.unwrap_or(0),
+        report.first_diverging_tick.unwrap_or(0),
+        report.changed_ticks,
+        report.unchanged_ticks
+    );
+    for kd in &report.key_diffs {
+        if let Some(b) = &kd.before {
+            let _ = writeln!(out, "- {} = {}", kd.state, b);
+        }
+        if let Some(a) = &kd.after {
+            let _ = writeln!(out, "+ {} = {}", kd.state, a);
+        }
+    }
+    out
+}

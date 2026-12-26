@@ -57,6 +57,9 @@ enum Commands {
         /// Use `.vyltrace.idx` checkpoint index for O(log T) lazy tick lookup.
         #[arg(long)]
         indexed: bool,
+        /// With `--indexed`, verify the `.vyltrace` file's full BLAKE3 digest against the index header.
+        #[arg(long)]
+        verify_hash: bool,
         /// Bound per-timeline tick retention for large/live traces.
         #[arg(long)]
         max_ticks: Option<usize>,
@@ -154,6 +157,12 @@ enum Commands {
         level: i32,
         file: PathBuf,
     },
+    /// Decompress a `.vyltrace.zst` bundle back to plain `.vyltrace` JSON.
+    Decompress {
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        file: PathBuf,
+    },
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -195,12 +204,19 @@ fn run() -> Result<ExitCode> {
             tick,
             json,
             indexed,
+            verify_hash,
             max_ticks,
             file,
         } => {
             if indexed {
                 let idx_path = PathBuf::from(format!("{}.idx", file.display()));
                 let mut reader = IndexedTraceReader::open_or_build(&file, Some(&idx_path))?;
+                if verify_hash && !reader.verify_source_blake3()? {
+                    bail!(
+                        "Source BLAKE3 digest mismatch between '{}' and its .idx header",
+                        file.display()
+                    );
+                }
                 let tl_id = timeline
                     .or_else(|| reader.timeline_ids().first().copied())
                     .context("No timelines in index")?;
@@ -561,6 +577,20 @@ fn run() -> Result<ExitCode> {
                 file.display(),
                 out_path.display(),
                 level
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Decompress { out, file } => {
+            let out_path = out.unwrap_or_else(|| {
+                let s = file.display().to_string();
+                PathBuf::from(s.strip_suffix(".zst").unwrap_or("decompressed.vyltrace"))
+            });
+            let trace = VylTrace::from_file(&file)?;
+            trace.save_file(&out_path, 0)?;
+            println!(
+                "● Decompressed {} -> {}",
+                file.display(),
+                out_path.display()
             );
             Ok(ExitCode::SUCCESS)
         }

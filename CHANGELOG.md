@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-26
+
+### Added
+- `trace-core::indexed`: Added `IndexedTraceReader::verify_source_blake3()` to validate the `.vyltrace` file's BLAKE3 digest against the `.idx` header.
+- `trace-core::diff`: Added `format_unified_diff()` for deterministic unified text diff output.
+- `veyl-trace`: Added `decompress` subcommand and `inspect --indexed --verify-hash`.
+
 ## [0.3.1] - 2026-12-26
 
 ### Added
