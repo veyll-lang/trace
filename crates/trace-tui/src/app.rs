@@ -1,5 +1,7 @@
+use crate::theme::ThemeMode;
 use crossterm::event::{KeyCode, KeyEvent};
-use trace_core::{execute_query, parse_breakpoint, QueryResult};
+use std::collections::{BTreeMap, BTreeSet};
+use trace_core::{execute_query, parse_breakpoint, QueryResult, StateValue};
 use trace_engine::TraceSession;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,11 +11,117 @@ pub enum PromptMode {
     Query,
     GotoTick,
     Watch,
+    SetBookmark,
+    JumpBookmark,
+    CommandPalette,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CenterView {
+    StateTree,
+    DiffPane,
+    ConstraintMatrix,
+}
+
+impl CenterView {
+    pub fn next(self) -> Self {
+        match self {
+            CenterView::StateTree => CenterView::DiffPane,
+            CenterView::DiffPane => CenterView::ConstraintMatrix,
+            CenterView::ConstraintMatrix => CenterView::StateTree,
+        }
+    }
+}
+
+/// Flattened row of a collapsible composite state tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StateTreeRow {
+    pub depth: usize,
+    pub path: String,
+    pub label: String,
+    pub value_summary: String,
+    pub is_composite: bool,
+    pub is_expanded: bool,
+}
+
+/// Flatten `BTreeMap<String, StateValue>` into collapsible tree rows for `Struct`, `Enum`, `Map`, `List`, and `Tuple`.
+pub fn flatten_state_tree(
+    values: &BTreeMap<String, StateValue>,
+    expanded: &BTreeSet<String>,
+) -> Vec<StateTreeRow> {
+    let mut rows = Vec::new();
+    for (k, v) in values {
+        push_tree_row(&mut rows, 0, k, k, v, expanded);
+    }
+    rows
+}
+
+fn push_tree_row(
+    rows: &mut Vec<StateTreeRow>,
+    depth: usize,
+    path: &str,
+    label: &str,
+    val: &StateValue,
+    expanded: &BTreeSet<String>,
+) {
+    let is_composite = matches!(
+        val,
+        StateValue::List(_)
+            | StateValue::Tuple(_)
+            | StateValue::Map(_)
+            | StateValue::Struct { .. }
+            | StateValue::Enum { .. }
+    );
+    let is_expanded = is_composite && expanded.contains(path);
+    rows.push(StateTreeRow {
+        depth,
+        path: path.to_string(),
+        label: label.to_string(),
+        value_summary: val.display_string(),
+        is_composite,
+        is_expanded,
+    });
+
+    if !is_expanded {
+        return;
+    }
+
+    match val {
+        StateValue::List(items) | StateValue::Tuple(items) => {
+            for (i, item) in items.iter().enumerate() {
+                let child_path = format!("{path}[{i}]");
+                let child_label = format!("[{i}]");
+                push_tree_row(rows, depth + 1, &child_path, &child_label, item, expanded);
+            }
+        }
+        StateValue::Map(map) | StateValue::Struct { fields: map, .. } => {
+            for (k, v) in map {
+                let child_path = format!("{path}.{k}");
+                push_tree_row(rows, depth + 1, &child_path, k, v, expanded);
+            }
+        }
+        StateValue::Enum { payload, .. } => {
+            for (i, item) in payload.iter().enumerate() {
+                let child_path = format!("{path}[{i}]");
+                let child_label = format!("[{i}]");
+                push_tree_row(rows, depth + 1, &child_path, &child_label, item, expanded);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub struct TuiApp {
     pub session: TraceSession,
     pub selected_timeline: usize,
+    pub compare_timeline_id: Option<u64>,
+    pub center_view: CenterView,
+    pub theme_mode: ThemeMode,
+    pub expanded_paths: BTreeSet<String>,
+    pub selected_state_row: usize,
+    pub bookmarks: BTreeMap<char, (u64, i64)>,
+    pub query_hit_idx: usize,
+    pub last_clipboard: Option<String>,
     pub prompt_mode: PromptMode,
     pub input_buffer: String,
     pub status_message: String,
@@ -34,9 +142,24 @@ impl TuiApp {
                 session.verification().mismatches.len()
             )
         };
+        let cur_id = session.cursor().current_timeline_id();
+        let compare_timeline_id = session
+            .cursor()
+            .timeline_ids()
+            .into_iter()
+            .find(|&id| id != cur_id);
+
         Self {
             session,
             selected_timeline: 0,
+            compare_timeline_id,
+            center_view: CenterView::StateTree,
+            theme_mode: ThemeMode::default_from_env(),
+            expanded_paths: BTreeSet::new(),
+            selected_state_row: 0,
+            bookmarks: BTreeMap::new(),
+            query_hit_idx: 0,
+            last_clipboard: None,
             prompt_mode: PromptMode::Normal,
             input_buffer: String::new(),
             status_message,
@@ -44,6 +167,14 @@ impl TuiApp {
             show_help: false,
             should_quit: false,
         }
+    }
+
+    pub fn current_tree_rows(&self) -> Vec<StateTreeRow> {
+        self.session
+            .cursor()
+            .current_snapshot()
+            .map(|s| flatten_state_tree(&s.values, &self.expanded_paths))
+            .unwrap_or_default()
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) {
@@ -68,6 +199,33 @@ impl TuiApp {
             }
             KeyCode::Char('q') | KeyCode::Esc => {
                 self.should_quit = true;
+            }
+            KeyCode::Tab => {
+                self.center_view = self.center_view.next();
+            }
+            KeyCode::Char('1') => self.center_view = CenterView::StateTree,
+            KeyCode::Char('2') | KeyCode::Char('d') => self.center_view = CenterView::DiffPane,
+            KeyCode::Char('3') | KeyCode::Char('M') => {
+                self.center_view = CenterView::ConstraintMatrix;
+            }
+            KeyCode::Char('D') => {
+                self.cycle_compare_timeline();
+            }
+            KeyCode::Char('t') => {
+                self.theme_mode = self.theme_mode.toggle();
+                self.status_message = format!("Theme: {}", self.theme_mode.label());
+            }
+            KeyCode::Char(']') => {
+                let rows = self.current_tree_rows();
+                if !rows.is_empty() {
+                    self.selected_state_row = (self.selected_state_row + 1).min(rows.len() - 1);
+                }
+            }
+            KeyCode::Char('[') => {
+                self.selected_state_row = self.selected_state_row.saturating_sub(1);
+            }
+            KeyCode::Char(' ') | KeyCode::Enter => {
+                self.toggle_selected_tree_row();
             }
             KeyCode::Right | KeyCode::Char('l') => {
                 if let Some(mv) = self.session.cursor_mut().step_forward() {
@@ -117,16 +275,12 @@ impl TuiApp {
                     self.status_message = "Already at t=0.".to_string();
                 }
             }
-            KeyCode::Char('b') => {
-                self.prompt_mode = PromptMode::Breakpoint;
-                self.input_buffer.clear();
-            }
-            KeyCode::Char('/') => {
-                self.prompt_mode = PromptMode::Query;
-                self.input_buffer.clear();
-            }
             KeyCode::Char('g') => {
                 self.prompt_mode = PromptMode::GotoTick;
+                self.input_buffer.clear();
+            }
+            KeyCode::Char('b') => {
+                self.prompt_mode = PromptMode::Breakpoint;
                 self.input_buffer.clear();
             }
             KeyCode::Char('w') => {
@@ -136,6 +290,10 @@ impl TuiApp {
             KeyCode::Char('W') => {
                 self.session.clear_watches();
                 self.status_message = "Cleared all watches.".to_string();
+            }
+            KeyCode::Char('/') => {
+                self.prompt_mode = PromptMode::Query;
+                self.input_buffer.clear();
             }
             KeyCode::Char('n') => {
                 if let Some(first_key) = self
@@ -168,6 +326,37 @@ impl TuiApp {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn toggle_selected_tree_row(&mut self) {
+        let rows = self.current_tree_rows();
+        if let Some(row) = rows.get(self.selected_state_row) {
+            if row.is_composite {
+                if self.expanded_paths.contains(&row.path) {
+                    self.expanded_paths.remove(&row.path);
+                } else {
+                    self.expanded_paths.insert(row.path.clone());
+                }
+            }
+        }
+    }
+
+    fn cycle_compare_timeline(&mut self) {
+        let ids = self.session.cursor().timeline_ids();
+        if ids.is_empty() {
+            return;
+        }
+        let next = match self.compare_timeline_id {
+            None => ids.first().copied(),
+            Some(cur) => {
+                let pos = ids.iter().position(|&id| id == cur).unwrap_or(0);
+                Some(ids[(pos + 1) % ids.len()])
+            }
+        };
+        self.compare_timeline_id = next;
+        if let Some(id) = next {
+            self.status_message = format!("Diff comparing against timeline #{id:02}");
         }
     }
 
@@ -243,6 +432,7 @@ impl TuiApp {
                         }
                         match execute_query(self.session.trace(), &input) {
                             Ok(res) => {
+                                self.query_hit_idx = 0;
                                 self.status_message =
                                     format!("Query '{}' matched {} hit(s)", res.query, res.count);
                                 self.last_query = Some(res);
@@ -278,7 +468,10 @@ impl TuiApp {
                         self.session.add_watch(&name, &expr);
                         self.status_message = format!("Added watch: {name} = {expr}");
                     }
-                    PromptMode::Normal => {}
+                    PromptMode::SetBookmark
+                    | PromptMode::JumpBookmark
+                    | PromptMode::CommandPalette
+                    | PromptMode::Normal => {}
                 }
             }
             _ => {}

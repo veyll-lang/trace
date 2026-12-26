@@ -361,6 +361,18 @@ fn render_footer(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiApp) {
             ),
             Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
         ]),
+        PromptMode::SetBookmark => Line::from(vec![
+            Span::styled(" Bookmark key (a-z)> ", Style::default().fg(ACCENT_AMBER)),
+            Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
+        ]),
+        PromptMode::JumpBookmark => Line::from(vec![
+            Span::styled(" Jump bookmark (a-z)> ", Style::default().fg(ACCENT_AMBER)),
+            Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
+        ]),
+        PromptMode::CommandPalette => Line::from(vec![
+            Span::styled(" :> ", Style::default().fg(ACCENT_AMBER)),
+            Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
+        ]),
     };
 
     let text = vec![
