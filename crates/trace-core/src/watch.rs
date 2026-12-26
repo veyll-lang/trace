@@ -414,6 +414,9 @@ impl<'a> ExprParser<'a> {
                         | "to_float"
                         | "sqrt"
                         | "pow"
+                        | "sign"
+                        | "mod"
+                        | "to_str"
                 ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
@@ -612,6 +615,96 @@ impl<'a> ExprParser<'a> {
                         "pow() requires numeric arguments".to_string(),
                     )),
                 }
+            }
+            "sign" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after sign(...)".to_string(),
+                    ));
+                }
+                match arg1 {
+                    StateValue::Int(i) => Ok(StateValue::Int(i.signum())),
+                    StateValue::Float(f) => {
+                        let s = if f > 0.0 {
+                            1
+                        } else if f < 0.0 {
+                            -1
+                        } else {
+                            0
+                        };
+                        Ok(StateValue::Int(s))
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "sign() requires numeric argument".to_string(),
+                    )),
+                }
+            }
+            "mod" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' in mod(a, b)".to_string(),
+                    ));
+                }
+                let arg2 = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after mod(a, b)".to_string(),
+                    ));
+                }
+                match (arg1, arg2) {
+                    (StateValue::Int(_), StateValue::Int(0)) => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "mod() division by zero".to_string(),
+                    )),
+                    (StateValue::Int(a), StateValue::Int(b)) => Ok(StateValue::Int(a % b)),
+                    (StateValue::Float(a), StateValue::Float(b)) => {
+                        if b == 0.0 {
+                            Err(TraceError::InvalidWatch(
+                                self.raw.to_string(),
+                                "mod() division by zero".to_string(),
+                            ))
+                        } else {
+                            Ok(StateValue::Float(a % b))
+                        }
+                    }
+                    (StateValue::Int(a), StateValue::Float(b)) => {
+                        if b == 0.0 {
+                            Err(TraceError::InvalidWatch(
+                                self.raw.to_string(),
+                                "mod() division by zero".to_string(),
+                            ))
+                        } else {
+                            Ok(StateValue::Float((a as f64) % b))
+                        }
+                    }
+                    (StateValue::Float(a), StateValue::Int(b)) => {
+                        if b == 0 {
+                            Err(TraceError::InvalidWatch(
+                                self.raw.to_string(),
+                                "mod() division by zero".to_string(),
+                            ))
+                        } else {
+                            Ok(StateValue::Float(a % (b as f64)))
+                        }
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "mod() requires numeric arguments".to_string(),
+                    )),
+                }
+            }
+            "to_str" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after to_str(...)".to_string(),
+                    ));
+                }
+                Ok(StateValue::String(arg1.display_string()))
             }
             "len" => {
                 if !matches!(self.next(), Some(ExprToken::RParen)) {

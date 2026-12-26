@@ -35,6 +35,8 @@ enum BoolNode {
     IsEmpty(String),
     NotEmpty(String),
     IsFinal,
+    IsInitial,
+    HasBranch,
     HasKey(String),
     RegexMatch {
         path: String,
@@ -605,6 +607,14 @@ fn parse_predicate_atom(atom: &str, full_expr: &str) -> Result<BoolNode, TraceEr
         return Ok(BoolNode::IsFinal);
     }
 
+    if trimmed.eq_ignore_ascii_case("is_initial") {
+        return Ok(BoolNode::IsInitial);
+    }
+
+    if trimmed.eq_ignore_ascii_case("has_branch") {
+        return Ok(BoolNode::HasBranch);
+    }
+
     if let Some(rest) = strip_prefix_ci(trimmed, "not_empty(") {
         let inner = rest.strip_suffix(')').ok_or_else(|| {
             TraceError::InvalidQuery(
@@ -745,6 +755,8 @@ fn eval_bool_node(node: &BoolNode, timeline: &TraceTimeline, idx: usize) -> bool
             _ => true,
         },
         BoolNode::IsFinal => idx + 1 == timeline.ticks.len(),
+        BoolNode::IsInitial => idx == 0,
+        BoolNode::HasBranch => timeline.ticks[idx].branch_event.is_some(),
         BoolNode::HasKey(path) => resolve_value_path(&timeline.ticks[idx].values, path).is_some(),
         BoolNode::RegexMatch {
             path,

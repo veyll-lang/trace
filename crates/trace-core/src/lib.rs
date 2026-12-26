@@ -639,4 +639,32 @@ mod tests {
         assert!(jdiff.contains("\"from_tick\":0"));
         assert!(jdiff.contains("\"to_tick\":1"));
     }
+
+    #[test]
+    fn test_v061_sign_mod_to_str_and_initial_branch_queries() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "sign(-42)").unwrap(),
+            StateValue::Int(-1)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "sign(0.0)").unwrap(),
+            StateValue::Int(0)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "mod(17, 5)").unwrap(),
+            StateValue::Int(2)
+        );
+        assert!(eval_watch_expr(tl, 0, "mod(10, 0)").is_err());
+        assert_eq!(
+            eval_watch_expr(tl, 0, "to_str(Balance)").unwrap(),
+            StateValue::String("1000".to_string())
+        );
+
+        let q_init = execute_query(&trace, "where is_initial").unwrap();
+        assert_eq!(q_init.count, trace.timelines.len());
+        let q_branch = execute_query(&trace, "where has_branch").unwrap();
+        assert!(q_branch.count > 0);
+    }
 }
