@@ -15,11 +15,16 @@ struct TraceApiPayload<'a> {
 }
 
 /// Start the offline local HTTP inspector on `127.0.0.1:<port>`.
-pub fn serve_web(path: &Path, port: u16) -> Result<()> {
+pub fn serve_web(path: &Path, port: u16, open_browser: bool) -> Result<()> {
     let session = TraceSession::open_file(path)?;
     let addr = format!("127.0.0.1:{port}");
     let server = Server::http(&addr).map_err(|e| anyhow::anyhow!("Failed to bind {addr}: {e}"))?;
-    println!("Veyll Trace web inspector listening at http://{addr}");
+    let url = format!("http://{addr}");
+    println!("Veyll Trace web inspector listening at {url}");
+
+    if open_browser {
+        open_in_browser(&url);
+    }
 
     for request in server.incoming_requests() {
         let url = request.url().to_string();
@@ -36,6 +41,17 @@ pub fn serve_web(path: &Path, port: u16) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn open_in_browser(url: &str) {
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }
 
 fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<Vec<u8>>> {

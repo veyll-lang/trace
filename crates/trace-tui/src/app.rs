@@ -8,6 +8,7 @@ pub enum PromptMode {
     Breakpoint,
     Query,
     GotoTick,
+    Watch,
 }
 
 pub struct TuiApp {
@@ -17,6 +18,7 @@ pub struct TuiApp {
     pub input_buffer: String,
     pub status_message: String,
     pub last_query: Option<QueryResult>,
+    pub show_help: bool,
     pub should_quit: bool,
 }
 
@@ -39,6 +41,7 @@ impl TuiApp {
             input_buffer: String::new(),
             status_message,
             last_query: None,
+            show_help: false,
             should_quit: false,
         }
     }
@@ -49,7 +52,20 @@ impl TuiApp {
             return;
         }
 
+        if self.show_help {
+            if matches!(
+                key.code,
+                KeyCode::Char('?') | KeyCode::Esc | KeyCode::Char('q')
+            ) {
+                self.show_help = false;
+            }
+            return;
+        }
+
         match key.code {
+            KeyCode::Char('?') => {
+                self.show_help = true;
+            }
             KeyCode::Char('q') | KeyCode::Esc => {
                 self.should_quit = true;
             }
@@ -112,6 +128,14 @@ impl TuiApp {
             KeyCode::Char('g') => {
                 self.prompt_mode = PromptMode::GotoTick;
                 self.input_buffer.clear();
+            }
+            KeyCode::Char('w') => {
+                self.prompt_mode = PromptMode::Watch;
+                self.input_buffer.clear();
+            }
+            KeyCode::Char('W') => {
+                self.session.clear_watches();
+                self.status_message = "Cleared all watches.".to_string();
             }
             _ => {}
         }
@@ -211,6 +235,18 @@ impl TuiApp {
                         } else {
                             self.status_message = format!("Invalid tick '{input}'");
                         }
+                    }
+                    PromptMode::Watch => {
+                        if input.is_empty() {
+                            return;
+                        }
+                        let (name, expr) = if let Some((n, e)) = input.split_once('=') {
+                            (n.trim().to_string(), e.trim().to_string())
+                        } else {
+                            (input.clone(), input.clone())
+                        };
+                        self.session.add_watch(&name, &expr);
+                        self.status_message = format!("Added watch: {name} = {expr}");
                     }
                     PromptMode::Normal => {}
                 }

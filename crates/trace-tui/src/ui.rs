@@ -1,8 +1,8 @@
 use crate::app::{PromptMode, TuiApp};
-use ratatui::layout::{Constraint, Direction, Layout};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Borders, Cell, List, ListItem, Paragraph, Row, Table};
+use ratatui::widgets::{Block, Borders, Cell, Clear, List, ListItem, Paragraph, Row, Table};
 use ratatui::Frame;
 use std::collections::BTreeMap;
 use trace_core::TimelineStatus;
@@ -18,10 +18,22 @@ const STATE_SUCCESS: Color = Color::Rgb(52, 211, 153);
 const STATE_CYAN: Color = Color::Rgb(44, 199, 208);
 const STATE_ERROR: Color = Color::Rgb(244, 91, 105);
 
+fn use_no_color() -> bool {
+    std::env::var_os("NO_COLOR").is_some()
+}
+
+fn c(color: Color) -> Color {
+    if use_no_color() {
+        Color::Reset
+    } else {
+        color
+    }
+}
+
 pub fn render(frame: &mut Frame, app: &TuiApp) {
     let area = frame.area();
     frame.render_widget(
-        Block::default().style(Style::default().bg(BG_PRIMARY)),
+        Block::default().style(Style::default().bg(c(BG_PRIMARY))),
         area,
     );
 
@@ -44,6 +56,51 @@ pub fn render(frame: &mut Frame, app: &TuiApp) {
     render_timelines(frame, body[0], app);
     render_state_table(frame, body[1], app);
     render_footer(frame, root[2], app);
+
+    if app.show_help {
+        render_help_overlay(frame, area);
+    }
+}
+
+fn render_help_overlay(frame: &mut Frame, area: Rect) {
+    let width = area.width.min(68);
+    let height = area.height.min(16);
+    let popup = Rect {
+        x: area.x + (area.width.saturating_sub(width)) / 2,
+        y: area.y + (area.height.saturating_sub(height)) / 2,
+        width,
+        height,
+    };
+    let lines = vec![
+        Line::from(Span::styled(
+            " Keybindings ",
+            Style::default()
+                .fg(c(ACCENT_AMBER))
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from("  h / ←      Step backward (t → t - 1)"),
+        Line::from("  l / →      Step forward  (t → t + 1)"),
+        Line::from("  j / k      Switch active timeline"),
+        Line::from("  c / r      Continue forward / Reverse continue"),
+        Line::from("  g          Jump to tick (goto t)"),
+        Line::from("  b          Add conditional/temporal breakpoint"),
+        Line::from("  w / W      Add watch expression / Clear watches"),
+        Line::from("  /          Run temporal query"),
+        Line::from("  ?          Toggle this help overlay"),
+        Line::from("  q / Esc    Quit or close prompt"),
+    ];
+    frame.render_widget(Clear, popup);
+    let help = Paragraph::new(lines).block(
+        Block::default()
+            .title(Span::styled(
+                " Veyll Trace Help (?) ",
+                Style::default().fg(c(ACCENT_AMBER)),
+            ))
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(c(ACCENT_AMBER)))
+            .style(Style::default().bg(c(BG_SURFACE)).fg(c(TEXT_PRIMARY))),
+    );
+    frame.render_widget(help, popup);
 }
 
 fn render_header(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiApp) {
@@ -194,6 +251,23 @@ fn render_state_table(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiA
         }
     }
 
+    let watches = app.session.evaluate_watches();
+    if !watches.is_empty() {
+        rows.push(Row::new(vec![
+            Cell::from("─ watches ─").style(Style::default().fg(ACCENT_AMBER)),
+            Cell::from(format!("{} active", watches.len()))
+                .style(Style::default().fg(TEXT_SECONDARY)),
+            Cell::from("").style(Style::default()),
+        ]));
+        for (name, val) in &watches {
+            rows.push(Row::new(vec![
+                Cell::from(name.clone()).style(Style::default().fg(ACCENT_AMBER)),
+                Cell::from(val.clone()).style(Style::default().fg(STATE_SUCCESS)),
+                Cell::from("watch").style(Style::default().fg(TEXT_SECONDARY)),
+            ]));
+        }
+    }
+
     if let Some(query) = &app.last_query {
         rows.push(Row::new(vec![
             Cell::from("─ query ─").style(Style::default().fg(ACCENT_AMBER)),
@@ -260,7 +334,9 @@ fn render_footer(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiApp) {
             Span::styled("[c/r] Continue/Rev ", Style::default().fg(TEXT_SECONDARY)),
             Span::styled("[g] Goto ", Style::default().fg(TEXT_SECONDARY)),
             Span::styled("[b] Breakpoint ", Style::default().fg(TEXT_SECONDARY)),
+            Span::styled("[w] Watch ", Style::default().fg(TEXT_SECONDARY)),
             Span::styled("[/] Query ", Style::default().fg(TEXT_SECONDARY)),
+            Span::styled("[?] Help ", Style::default().fg(TEXT_SECONDARY)),
             Span::styled("[q] Quit   ", Style::default().fg(TEXT_SECONDARY)),
             Span::styled(&app.status_message, Style::default().fg(ACCENT_AMBER)),
         ]),
@@ -274,6 +350,13 @@ fn render_footer(frame: &mut Frame, area: ratatui::layout::Rect, app: &TuiApp) {
         ]),
         PromptMode::GotoTick => Line::from(vec![
             Span::styled(" Goto Tick> ", Style::default().fg(ACCENT_AMBER)),
+            Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
+        ]),
+        PromptMode::Watch => Line::from(vec![
+            Span::styled(
+                " Watch (name=expr or expr)> ",
+                Style::default().fg(ACCENT_AMBER),
+            ),
             Span::styled(&app.input_buffer, Style::default().fg(TEXT_PRIMARY)),
         ]),
     };

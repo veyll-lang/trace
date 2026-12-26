@@ -1,10 +1,15 @@
-use anyhow::Result;
+use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
+use std::collections::BTreeSet;
 use std::io::{BufReader, BufWriter};
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use trace_core::{diff_traces, execute_query, export_trace, verify_trace, ExportFormat, VylTrace};
+use trace_core::{
+    diff_timelines, diff_traces_with_options, execute_query, export_trace, query_to_junit,
+    query_to_sarif, verification_to_junit, verification_to_sarif, verify_trace,
+    verify_trace_strict, DiffOptions, ExportFormat, ReportFormat, VylTrace,
+};
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
 
@@ -17,6 +22,25 @@ use trace_engine::TraceSession;
 struct Cli {
     #[command(subcommand)]
     command: Commands,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliReportFormat {
+    Text,
+    Json,
+    Sarif,
+    Junit,
+}
+
+impl From<CliReportFormat> for ReportFormat {
+    fn from(v: CliReportFormat) -> Self {
+        match v {
+            CliReportFormat::Text => ReportFormat::Text,
+            CliReportFormat::Json => ReportFormat::Json,
+            CliReportFormat::Sarif => ReportFormat::Sarif,
+            CliReportFormat::Junit => ReportFormat::Junit,
+        }
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -35,19 +59,44 @@ enum Commands {
     Verify {
         #[arg(long)]
         json: bool,
+        /// Reject legacy `0.3` / `0.3.0` schema versions.
+        #[arg(long)]
+        strict: bool,
+        #[arg(long, value_enum, default_value_t = CliReportFormat::Text)]
+        format: CliReportFormat,
         file: PathBuf,
     },
-    /// Deterministic structural and cryptographic diff between two `.vyltrace` bundles.
+    /// Deterministic structural and cryptographic diff between two `.vyltrace` bundles or two timelines.
     Diff {
         #[arg(long)]
         json: bool,
+        /// Compare two timelines within `left` (e.g. `--timelines 9,12`).
+        #[arg(long)]
+        timelines: Option<String>,
+        /// Ignore `root_hash` strings and compare state values only.
+        #[arg(long)]
+        structural: bool,
+        /// Ignore `pruned` and `converged` metadata differences.
+        #[arg(long)]
+        ignore_metadata: bool,
+        /// Report all diverging ticks instead of stopping at the first.
+        #[arg(long)]
+        all_ticks: bool,
+        /// Comma-separated state keys to ignore during diffing.
+        #[arg(long)]
+        ignore_keys: Option<String>,
+        /// Comma-separated state keys to exclusively compare.
+        #[arg(long)]
+        only_keys: Option<String>,
         left: PathBuf,
-        right: PathBuf,
+        right: Option<PathBuf>,
     },
     /// Query timelines, state predicates, pruned branches, or Merkle hashes.
     Query {
         #[arg(long)]
         json: bool,
+        #[arg(long, value_enum, default_value_t = CliReportFormat::Text)]
+        format: CliReportFormat,
         expr: String,
         file: PathBuf,
     },
@@ -57,6 +106,9 @@ enum Commands {
     Serve {
         #[arg(long, default_value_t = 7410)]
         port: u16,
+        /// Open the local inspector URL in the default browser.
+        #[arg(long)]
+        open: bool,
         file: PathBuf,
     },
     /// Run the Debug Adapter Protocol (DAP) server over stdio or TCP.
@@ -82,6 +134,7 @@ enum CliExportFormat {
     Mermaid,
     Ndjson,
     Csv,
+    Markdown,
 }
 
 impl From<CliExportFormat> for ExportFormat {
@@ -91,6 +144,7 @@ impl From<CliExportFormat> for ExportFormat {
             CliExportFormat::Mermaid => ExportFormat::Mermaid,
             CliExportFormat::Ndjson => ExportFormat::Ndjson,
             CliExportFormat::Csv => ExportFormat::Csv,
+            CliExportFormat::Markdown => ExportFormat::Markdown,
         }
     }
 }
@@ -185,34 +239,63 @@ fn run() -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Verify { json, file } => {
+        Commands::Verify {
+            json,
+            strict,
+            format,
+            file,
+        } => {
             let trace = VylTrace::from_file(&file)?;
-            let report = verify_trace(&trace);
-            if json {
-                println!("{}", serde_json::to_string_pretty(&report)?);
-            } else if report.valid {
-                println!(
-                    "● VERIFIED {} ({}/{} ticks, schema v{}, {})",
-                    file.display(),
-                    report.verified_ticks,
-                    report.total_ticks,
-                    report.schema_version,
-                    report.canonical_float_mode
-                );
-                if let Some(hint) = &report.legacy_upgrade_hint {
-                    println!("  ▲ {hint}");
-                }
+            let report = if strict {
+                verify_trace_strict(&trace)
             } else {
-                eprintln!(
-                    "✕ INTEGRITY FAILURE in {} ({} mismatch(es)):",
-                    file.display(),
-                    report.mismatches.len()
-                );
-                for m in &report.mismatches {
-                    eprintln!(
-                        "  ✕ timeline #{:02} t={}: {:?} (expected {}, computed {})",
-                        m.timeline_id, m.tick, m.kind, m.expected, m.computed
+                verify_trace(&trace)
+            };
+            let fmt = if json {
+                ReportFormat::Json
+            } else {
+                format.into()
+            };
+            let file_str = file.display().to_string();
+            match fmt {
+                ReportFormat::Json => {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+                ReportFormat::Sarif => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&verification_to_sarif(&file_str, &report))?
                     );
+                }
+                ReportFormat::Junit => {
+                    print!("{}", verification_to_junit(&file_str, &report));
+                }
+                ReportFormat::Text => {
+                    if report.valid {
+                        println!(
+                            "● VERIFIED {} ({}/{} ticks, schema v{}, {})",
+                            file.display(),
+                            report.verified_ticks,
+                            report.total_ticks,
+                            report.schema_version,
+                            report.canonical_float_mode
+                        );
+                        if let Some(hint) = &report.legacy_upgrade_hint {
+                            println!("  ▲ {hint}");
+                        }
+                    } else {
+                        eprintln!(
+                            "✕ INTEGRITY FAILURE in {} ({} mismatch(es)):",
+                            file.display(),
+                            report.mismatches.len()
+                        );
+                        for m in &report.mismatches {
+                            eprintln!(
+                                "  ✕ timeline #{:02} t={}: {:?} (expected {}, computed {})",
+                                m.timeline_id, m.tick, m.kind, m.expected, m.computed
+                            );
+                        }
+                    }
                 }
             }
             if report.valid {
@@ -221,18 +304,59 @@ fn run() -> Result<ExitCode> {
                 Ok(ExitCode::FAILURE)
             }
         }
-        Commands::Diff { json, left, right } => {
+        Commands::Diff {
+            json,
+            timelines,
+            structural,
+            ignore_metadata,
+            all_ticks,
+            ignore_keys,
+            only_keys,
+            left,
+            right,
+        } => {
+            let parse_keys = |raw: Option<String>| -> BTreeSet<String> {
+                raw.unwrap_or_default()
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            };
+            let opts = DiffOptions {
+                structural_only: structural,
+                ignore_metadata,
+                all_ticks,
+                ignore_keys: parse_keys(ignore_keys),
+                only_keys: parse_keys(only_keys),
+            };
             let l_trace = VylTrace::from_file(&left)?;
-            let r_trace = VylTrace::from_file(&right)?;
-            let report = diff_traces(&l_trace, &r_trace);
+            let report = if let Some(pair) = timelines {
+                let (a, b) = pair
+                    .split_once(',')
+                    .context("Expected `--timelines <ID1>,<ID2>`")?;
+                let id1 = a
+                    .trim()
+                    .strip_prefix('#')
+                    .unwrap_or(a.trim())
+                    .parse::<u64>()?;
+                let id2 = b
+                    .trim()
+                    .strip_prefix('#')
+                    .unwrap_or(b.trim())
+                    .parse::<u64>()?;
+                diff_timelines(&l_trace, id1, id2, opts)?
+            } else {
+                let r_path = right.ok_or_else(|| {
+                    anyhow::anyhow!("Expected `<right.vyltrace>` or `--timelines <ID1>,<ID2>`")
+                })?;
+                let r_trace = VylTrace::from_file(&r_path)?;
+                diff_traces_with_options(&l_trace, &r_trace, opts)
+            };
+
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else if report.identical {
-                println!(
-                    "● IDENTICAL traces ({} == {})",
-                    left.display(),
-                    right.display()
-                );
+                println!("● IDENTICAL traces ({})", left.display());
             } else {
                 println!(
                     "✕ DIVERGENCE at timeline #{:02}, t={}",
@@ -244,34 +368,60 @@ fn run() -> Result<ExitCode> {
                 }
                 println!("  left : {}", report.left_hash);
                 println!("  right: {}", report.right_hash);
-                for kd in &report.key_diffs {
-                    let b = kd
-                        .before
-                        .as_ref()
-                        .map(|v| v.display_string())
-                        .unwrap_or_else(|| "∅".to_string());
-                    let a = kd
-                        .after
-                        .as_ref()
-                        .map(|v| v.display_string())
-                        .unwrap_or_else(|| "∅".to_string());
-                    println!("  {} : {b} → {a}", kd.state);
+                for dt in &report.diverging_ticks {
+                    println!("  tick t={} (#{:02}):", dt.tick, dt.timeline_id);
+                    for kd in &dt.key_diffs {
+                        let b = kd
+                            .before
+                            .as_ref()
+                            .map(|v| v.display_string())
+                            .unwrap_or_else(|| "∅".to_string());
+                        let a = kd
+                            .after
+                            .as_ref()
+                            .map(|v| v.display_string())
+                            .unwrap_or_else(|| "∅".to_string());
+                        println!("    {} : {b} → {a}", kd.state);
+                    }
                 }
             }
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Query { json, expr, file } => {
+        Commands::Query {
+            json,
+            format,
+            expr,
+            file,
+        } => {
             let trace = VylTrace::from_file(&file)?;
             let res = execute_query(&trace, &expr)?;
-            if json {
-                println!("{}", serde_json::to_string_pretty(&res)?);
+            let fmt = if json {
+                ReportFormat::Json
             } else {
-                println!("Query `{}`: {} hit(s)", res.query, res.count);
-                for h in &res.hits {
+                format.into()
+            };
+            let file_str = file.display().to_string();
+            match fmt {
+                ReportFormat::Json => {
+                    println!("{}", serde_json::to_string_pretty(&res)?);
+                }
+                ReportFormat::Sarif => {
                     println!(
-                        "  {} #{:02} t={:02}  {}",
-                        h.marker, h.timeline_id, h.tick, h.summary
+                        "{}",
+                        serde_json::to_string_pretty(&query_to_sarif(&file_str, &res))?
                     );
+                }
+                ReportFormat::Junit => {
+                    print!("{}", query_to_junit(&file_str, &res));
+                }
+                ReportFormat::Text => {
+                    println!("Query `{}`: {} hit(s)", res.query, res.count);
+                    for h in &res.hits {
+                        println!(
+                            "  {} #{:02} t={:02}  {}",
+                            h.marker, h.timeline_id, h.tick, h.summary
+                        );
+                    }
                 }
             }
             Ok(ExitCode::SUCCESS)
@@ -280,8 +430,8 @@ fn run() -> Result<ExitCode> {
             trace_tui::run_tui(&file)?;
             Ok(ExitCode::SUCCESS)
         }
-        Commands::Serve { port, file } => {
-            trace_web::serve_web(&file, port)?;
+        Commands::Serve { port, open, file } => {
+            trace_web::serve_web(&file, port, open)?;
             Ok(ExitCode::SUCCESS)
         }
         Commands::Dap { stdio, port } => {
@@ -300,6 +450,8 @@ fn run() -> Result<ExitCode> {
                 let writer = BufWriter::new(stdout.lock());
                 let mut server = DapServer::new();
                 server.run(reader, writer)?;
+            } else {
+                bail!("Specify --stdio or --port <PORT>");
             }
             Ok(ExitCode::SUCCESS)
         }

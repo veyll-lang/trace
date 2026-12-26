@@ -92,6 +92,9 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
+    [data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
+      transition: none !important;
+    }
     main {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -171,6 +174,7 @@
     <div class="controls">
       <input id="queryInput" placeholder="Query (e.g. where Balance < 1000)" />
       <button onclick="runQuery()">Query</button>
+      <button onclick="toggleMotion()">Motion</button>
       <button onclick="toggleTheme()">Theme</button>
     </div>
   </header>
@@ -219,25 +223,177 @@
         badge.textContent = `✕ TAMPERED (${DATA.verification.mismatches.length})`;
       }
       render();
+      restoreFromHash();
     }
+
+    function restoreFromHash() {
+      const h = location.hash.replace(/^#/, '');
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      const tlId = Number(params.get('tl'));
+      const tick = Number(params.get('t'));
+      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
+      if (tlIdx >= 0) {
+        activeTimelineIdx = tlIdx;
+        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
+        if (tkIdx >= 0) activeTickIdx = tkIdx;
+        render();
+      }
+    }
+
+    function toggleMotion() {
+      const root = document.documentElement;
+      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      } else if (e.key === 'ArrowDown' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      }
+    });
 
     function step(delta) {
       if (!DATA) return;
       const tl = DATA.trace.timelines[activeTimelineIdx];
       activeTickIdx = Math.max(0, Math.min(tl.ticks.length - 1, activeTickIdx + delta));
       render();
+      restoreFromHash();
     }
+
+    function restoreFromHash() {
+      const h = location.hash.replace(/^#/, '');
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      const tlId = Number(params.get('tl'));
+      const tick = Number(params.get('t'));
+      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
+      if (tlIdx >= 0) {
+        activeTimelineIdx = tlIdx;
+        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
+        if (tkIdx >= 0) activeTickIdx = tkIdx;
+        render();
+      }
+    }
+
+    function toggleMotion() {
+      const root = document.documentElement;
+      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      } else if (e.key === 'ArrowDown' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      }
+    });
 
     function onSlide(v) {
       activeTickIdx = Number(v);
       render();
+      restoreFromHash();
     }
+
+    function restoreFromHash() {
+      const h = location.hash.replace(/^#/, '');
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      const tlId = Number(params.get('tl'));
+      const tick = Number(params.get('t'));
+      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
+      if (tlIdx >= 0) {
+        activeTimelineIdx = tlIdx;
+        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
+        if (tkIdx >= 0) activeTickIdx = tkIdx;
+        render();
+      }
+    }
+
+    function toggleMotion() {
+      const root = document.documentElement;
+      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      } else if (e.key === 'ArrowDown' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      }
+    });
 
     function selectNode(tlIdx, tkIdx) {
       activeTimelineIdx = tlIdx;
       activeTickIdx = tkIdx;
       render();
+      restoreFromHash();
     }
+
+    function restoreFromHash() {
+      const h = location.hash.replace(/^#/, '');
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      const tlId = Number(params.get('tl'));
+      const tick = Number(params.get('t'));
+      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
+      if (tlIdx >= 0) {
+        activeTimelineIdx = tlIdx;
+        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
+        if (tkIdx >= 0) activeTickIdx = tkIdx;
+        render();
+      }
+    }
+
+    function toggleMotion() {
+      const root = document.documentElement;
+      root.dataset.reducedMotion = root.dataset.reducedMotion === 'true' ? 'false' : 'true';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowUp' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      } else if (e.key === 'ArrowDown' && DATA) {
+        e.preventDefault();
+        activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
+        activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
+        render();
+      }
+    });
 
     function toggleTheme() {
       const root = document.documentElement;
@@ -271,6 +427,7 @@
       slider.value = activeTickIdx;
       document.getElementById('cursorLabel').textContent = `#${String(tl.id).padStart(2,'0')} t=${tk.tick}`;
       document.getElementById('hashBar').textContent = `Merkle Root: ${tk.root_hash}`;
+      history.replaceState(null, '', `#tl=${tl.id}&t=${tk.tick}`);
 
       const tbody = document.getElementById('stateBody');
       tbody.innerHTML = '';
