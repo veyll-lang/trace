@@ -11,7 +11,7 @@ use trace_core::{
     query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif,
     verify_audit_receipt, verify_proof_attestation, verify_proof_directory, verify_trace,
     verify_trace_strict, violation_to_sarif, AuditReceipt, DiffOptions, ExportFormat,
-    IndexedTraceReader, ProofAttestation, ReportFormat, TraceIndex, VylTrace,
+    IndexedTraceReader, ProofAttestation, ReportFormat, StateValue, TraceIndex, VylTrace,
 };
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
@@ -344,9 +344,16 @@ fn run() -> Result<ExitCode> {
                         format!("✕ TAMPERED ({} mismatch(es))", v.mismatches.len())
                     }
                 );
-                for s in cur.all_timeline_summaries() {
+                let summaries = cur.all_timeline_summaries();
+                let total_sum = summaries.len();
+                for (idx, s) in summaries.iter().enumerate() {
+                    let branch_char = if idx + 1 == total_sum {
+                        "└─"
+                    } else {
+                        "├─"
+                    };
                     println!(
-                        "  {} timeline #{:02} [t=0..{:02}]  {}",
+                        "  {branch_char} {} timeline #{:02} [t=0..{:02}]  {}",
                         s.status.marker(),
                         s.id,
                         s.max_tick,
@@ -354,28 +361,46 @@ fn run() -> Result<ExitCode> {
                     );
                 }
                 if let Some(snap) = cur.current_snapshot() {
+                    let active_tl = cur.active_timeline();
                     println!(
                         "\nSnapshot #{:02} @ t={}  root={}",
                         cur.current_timeline_id(),
                         snap.tick,
                         snap.root_hash
                     );
+                    let key_w = snap
+                        .values
+                        .keys()
+                        .map(|k| k.len())
+                        .max()
+                        .unwrap_or(8)
+                        .max(8);
                     for (k, val) in &snap.values {
-                        println!("  {k} = {val}");
+                        let series: Vec<f64> = active_tl
+                            .ticks
+                            .iter()
+                            .filter_map(|tk| match tk.values.get(k) {
+                                Some(StateValue::Int(i)) => Some(*i as f64),
+                                Some(StateValue::Float(f)) if f.is_finite() => Some(*f),
+                                _ => None,
+                            })
+                            .collect();
+                        let spark = render_sparkline(&series);
+                        if spark.is_empty() {
+                            println!("  {k:<key_w$} = {val}");
+                        } else {
+                            println!("  {k:<key_w$} = {val:>10}  {spark}");
+                        }
                     }
                     let deltas = cur.current_deltas();
                     if !deltas.is_empty() {
                         println!("Deltas (t-1 → t):");
                         for d in deltas {
-                            let before = d
-                                .before
-                                .map(|b| b.display_string())
-                                .unwrap_or_else(|| "∅".to_string());
-                            let after = d
-                                .after
-                                .map(|a| a.display_string())
-                                .unwrap_or_else(|| "∅".to_string());
-                            println!("  {} : {before} → {after}", d.state);
+                            println!(
+                                "  {:<key_w$} : {}",
+                                d.state,
+                                format_signed_delta(d.before.as_ref(), d.after.as_ref())
+                            );
                         }
                     }
                 }
@@ -558,11 +583,18 @@ fn run() -> Result<ExitCode> {
                 }
                 ReportFormat::Text => {
                     println!("Query `{}`: {} hit(s)", res.query, res.count);
-                    for h in &res.hits {
-                        println!(
-                            "  {} #{:02} t={:02}  {}",
-                            h.marker, h.timeline_id, h.tick, h.summary
-                        );
+                    if !res.hits.is_empty() {
+                        println!("  {:<2} {:<8} {:<5} {}", "St", "Timeline", "Tick", "State");
+                        println!("  {:<2} {:<8} {:<5} {}", "--", "--------", "----", "-----");
+                        for h in &res.hits {
+                            println!(
+                                "  {:<2} #{:<7} t={:<3} {}",
+                                h.marker,
+                                format!("{:02}", h.timeline_id),
+                                format!("{:02}", h.tick),
+                                h.summary
+                            );
+                        }
                     }
                 }
             }
@@ -771,9 +803,28 @@ fn run() -> Result<ExitCode> {
                 if json {
                     println!("{}", serde_json::to_string_pretty(&batch)?);
                 } else {
+                    let file_w = batch
+                        .results
+                        .iter()
+                        .filter_map(|r| r.file.as_ref().map(|s| s.len()))
+                        .max()
+                        .unwrap_or(10)
+                        .max(10);
+                    println!(
+                        "  {:<file_w$}  {:<8}  {:<8}  {:<5}  {}",
+                        "File", "Status", "Timeline", "Tick", "Key"
+                    );
                     for r in &batch.results {
                         let fname = r.file.as_deref().unwrap_or("<unknown>");
-                        println!("{fname}: {}", r.reason);
+                        let status = if r.valid { "● VALID" } else { "✕ FAIL" };
+                        println!(
+                            "  {:<file_w$}  {:<8}  #{:<7}  t={:<3}  {}",
+                            fname,
+                            status,
+                            format!("{:02}", r.timeline_id),
+                            r.tick,
+                            r.key
+                        );
                     }
                     println!("{}", batch.summary_line());
                 }
@@ -866,7 +917,53 @@ fn run() -> Result<ExitCode> {
             } else {
                 print!("{}", String::from_utf8_lossy(&buf));
             }
-            Ok(ExitCode::SUCCESS)
+            Ok(if buf.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::SUCCESS
+            })
         }
+    }
+}
+
+fn render_sparkline(vals: &[f64]) -> String {
+    if vals.len() < 2 {
+        return String::new();
+    }
+    const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    let min = vals.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = vals.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let span = max - min;
+    vals.iter()
+        .map(|&v| {
+            if span <= f64::EPSILON {
+                BARS[3]
+            } else {
+                let idx = (((v - min) / span) * 7.0).round().clamp(0.0, 7.0) as usize;
+                BARS[idx]
+            }
+        })
+        .collect()
+}
+
+fn format_signed_delta(before: Option<&StateValue>, after: Option<&StateValue>) -> String {
+    let b_str = before
+        .map(|b| b.display_string())
+        .unwrap_or_else(|| "∅".to_string());
+    let a_str = after
+        .map(|a| a.display_string())
+        .unwrap_or_else(|| "∅".to_string());
+    match (before, after) {
+        (Some(StateValue::Int(b)), Some(StateValue::Int(a))) => {
+            let d = a.saturating_sub(*b);
+            let sign = if d > 0 { "+" } else { "" };
+            format!("{b_str} → {a_str} ({sign}{d})")
+        }
+        (Some(StateValue::Float(b)), Some(StateValue::Float(a))) => {
+            let d = a - b;
+            let sign = if d > 0.0 { "+" } else { "" };
+            format!("{b_str} → {a_str} ({sign}{d:.4})")
+        }
+        _ => format!("{b_str} → {a_str}"),
     }
 }
