@@ -57,11 +57,13 @@ mod tests {
         input.push_str(&frame(&json!({"seq": 8, "type": "request", "command": "variables", "arguments": {"variablesReference": 1002}})));
         input.push_str(&frame(&json!({"seq": 9, "type": "request", "command": "stepBack", "arguments": {"threadId": 9}})));
         input.push_str(&frame(&json!({"seq": 10, "type": "request", "command": "evaluate", "arguments": {"expression": "tick"}})));
-        input.push_str(&frame(&json!({"seq": 11, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 3}]}})));
-        input.push_str(&frame(&json!({"seq": 12, "type": "request", "command": "continue", "arguments": {"threadId": 9}})));
-        input.push_str(&frame(&json!({"seq": 13, "type": "request", "command": "reverseContinue", "arguments": {"threadId": 9}})));
+        input.push_str(&frame(&json!({"seq": 11, "type": "request", "command": "evaluate", "arguments": {"expression": "Balance(t) + 100"}})));
+        input.push_str(&frame(&json!({"seq": 12, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 3}]}})));
+        input.push_str(&frame(&json!({"seq": 13, "type": "request", "command": "continue", "arguments": {"threadId": 9}})));
+        input.push_str(&frame(&json!({"seq": 14, "type": "request", "command": "reverseContinue", "arguments": {"threadId": 9}})));
+        input.push_str(&frame(&json!({"seq": 15, "type": "request", "command": "exceptionInfo", "arguments": {"threadId": 8}})));
         input.push_str(&frame(
-            &json!({"seq": 14, "type": "request", "command": "disconnect", "arguments": {}}),
+            &json!({"seq": 16, "type": "request", "command": "disconnect", "arguments": {}}),
         ));
 
         let mut output = Vec::new();
@@ -97,5 +99,17 @@ mod tests {
             .rfind(|m| m["type"] == "event" && m["event"] == "stopped")
             .unwrap();
         assert_eq!(cont_stopped["body"]["reason"], json!("step"));
+
+        let exc_resp = msgs
+            .iter()
+            .find(|m| m["type"] == "response" && m["command"] == "exceptionInfo")
+            .unwrap();
+        assert_eq!(exc_resp["body"]["exceptionId"], json!("NonNeg"));
+    }
+
+    #[test]
+    fn test_dap_malformed_framing_returns_err() {
+        let mut bad = Cursor::new(b"X-Invalid: 1\r\n\r\n{}");
+        assert!(read_dap_message(&mut bad).is_err());
     }
 }

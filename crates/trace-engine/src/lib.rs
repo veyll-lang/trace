@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use trace_core::{verify_trace, NdjsonIngestor, TraceCursor, VerificationReport, VylTrace};
+use trace_core::{
+    eval_watch_display, verify_trace, NdjsonIngestor, TraceCursor, VerificationReport, VylTrace,
+};
 
 /// Active debugging session over either a `.vyltrace` bundle or a live `.vyl` execution.
 pub struct TraceSession {
@@ -73,23 +75,17 @@ impl TraceSession {
         &self.watches
     }
 
+    pub fn clear_watches(&mut self) {
+        self.watches.clear();
+    }
+
     /// Evaluate all registered watch expressions against the current `(timeline_id, t)`.
     pub fn evaluate_watches(&self) -> BTreeMap<String, String> {
         let mut out = BTreeMap::new();
-        let snap = self.cursor.current_snapshot();
+        let tl = self.cursor.active_timeline();
+        let idx = self.cursor.current_idx();
         for (name, expr) in &self.watches {
-            let val = match expr.trim() {
-                "tick" | "t" => self.cursor.current_tick().to_string(),
-                "timeline" => format!("#{:02}", self.cursor.current_timeline_id()),
-                "hash" => snap
-                    .map(|s| s.root_hash.clone())
-                    .unwrap_or_else(|| "<none>".to_string()),
-                key => snap
-                    .and_then(|s| s.values.get(key))
-                    .map(|v| v.display_string())
-                    .unwrap_or_else(|| "<undefined>".to_string()),
-            };
-            out.insert(name.clone(), val);
+            out.insert(name.clone(), eval_watch_display(tl, idx, expr));
         }
         out
     }

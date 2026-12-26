@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::path::Path;
-use trace_core::{execute_query, parse_breakpoint, Breakpoint, TimelineStatus};
+use trace_core::{eval_watch_expr, execute_query, parse_breakpoint, Breakpoint, StateValue};
 use trace_engine::TraceSession;
 
 fn sync_breakpoints(
@@ -36,6 +36,8 @@ pub struct DapServer {
     seq: u64,
     prune_breakpoints: bool,
     tick_breakpoints: BTreeMap<i64, Option<String>>,
+    nested_vars: BTreeMap<u64, StateValue>,
+    next_var_ref: u64,
 }
 
 impl Default for DapServer {
@@ -51,6 +53,8 @@ impl DapServer {
             seq: 1,
             prune_breakpoints: false,
             tick_breakpoints: BTreeMap::new(),
+            nested_vars: BTreeMap::new(),
+            next_var_ref: 10_000,
         }
     }
 
@@ -290,7 +294,10 @@ impl DapServer {
                     )?;
                     return Ok(false);
                 };
-                let vars = self.build_variables(session, var_ref);
+                let trace_clone = session.trace().clone();
+                let tl_active = session.cursor().active_timeline().clone();
+                let verification = session.verification().clone();
+                let vars = self.build_variables(&trace_clone, &tl_active, &verification, var_ref);
                 let seq = self.next_seq();
                 self.send_response(
                     writer,
@@ -464,6 +471,42 @@ impl DapServer {
                     ),
                 )?;
             }
+            "exceptionInfo" => {
+                let thread_id = req.arguments.get("threadId").and_then(|v| v.as_u64());
+                let Some(session) = &self.session else {
+                    let seq = self.next_seq();
+                    self.send_response(
+                        writer,
+                        DapResponse::err(seq, req, "No active trace session"),
+                    )?;
+                    return Ok(false);
+                };
+                let target_tl = thread_id.unwrap_or_else(|| session.cursor().current_timeline_id());
+                let pruned = session
+                    .trace()
+                    .pruned
+                    .iter()
+                    .find(|p| p.timeline_id == target_tl);
+                let body = if let Some(p) = pruned {
+                    json!({
+                        "exceptionId": p.constraint_name,
+                        "description": format!("✕ Constraint '{}' violated at t={}: {}", p.constraint_name, p.violation_tick, p.violation_value),
+                        "breakMode": "always",
+                        "details": {
+                            "message": p.violation_value,
+                            "typeName": "ConstraintViolation"
+                        }
+                    })
+                } else {
+                    json!({
+                        "exceptionId": "none",
+                        "description": "No constraint violation on active timeline",
+                        "breakMode": "never"
+                    })
+                };
+                let seq = self.next_seq();
+                self.send_response(writer, DapResponse::ok(seq, req, Some(body)))?;
+            }
             "disconnect" | "terminate" => {
                 let seq = self.next_seq();
                 self.send_response(writer, DapResponse::ok(seq, req, None))?;
@@ -480,24 +523,94 @@ impl DapServer {
         Ok(false)
     }
 
-    fn build_variables(&self, session: &TraceSession, var_ref: u64) -> Vec<Value> {
+    fn register_var(&mut self, val: &StateValue) -> u64 {
+        let is_composite = matches!(
+            val,
+            StateValue::List(_)
+                | StateValue::Tuple(_)
+                | StateValue::Map(_)
+                | StateValue::Struct { .. }
+                | StateValue::Enum { .. }
+        );
+        if !is_composite {
+            return 0;
+        }
+        let id = self.next_var_ref;
+        self.next_var_ref += 1;
+        self.nested_vars.insert(id, val.clone());
+        id
+    }
+
+    fn build_variables(
+        &mut self,
+        trace: &trace_core::VylTrace,
+        tl: &trace_core::TraceTimeline,
+        v: &trace_core::VerificationReport,
+        var_ref: u64,
+    ) -> Vec<Value> {
         let mut vars = Vec::new();
-        let tl = session.cursor().active_timeline();
+        if var_ref >= 10_000 {
+            if let Some(composite) = self.nested_vars.get(&var_ref).cloned() {
+                match composite {
+                    StateValue::List(items) | StateValue::Tuple(items) => {
+                        for (i, item) in items.iter().enumerate() {
+                            let child_ref = self.register_var(item);
+                            vars.push(json!({
+                                "name": format!("[{i}]"),
+                                "value": item.display_string(),
+                                "variablesReference": child_ref
+                            }));
+                        }
+                    }
+                    StateValue::Map(map) | StateValue::Struct { fields: map, .. } => {
+                        for (k, val) in &map {
+                            let child_ref = self.register_var(val);
+                            vars.push(json!({
+                                "name": k,
+                                "value": val.display_string(),
+                                "variablesReference": child_ref
+                            }));
+                        }
+                    }
+                    StateValue::Enum {
+                        enum_name,
+                        variant,
+                        payload,
+                    } => {
+                        vars.push(json!({
+                            "name": "variant",
+                            "value": format!("{enum_name}::{variant}"),
+                            "variablesReference": 0
+                        }));
+                        for (i, item) in payload.iter().enumerate() {
+                            let child_ref = self.register_var(item);
+                            vars.push(json!({
+                                "name": format!("[{i}]"),
+                                "value": item.display_string(),
+                                "variablesReference": child_ref
+                            }));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            return vars;
+        }
         if (1000..2000).contains(&var_ref) {
             let idx = (var_ref - 1001) as usize;
             if let Some(tk) = tl.ticks.get(idx) {
-                for (k, v) in &tk.values {
+                for (k, val) in &tk.values {
+                    let child_ref = self.register_var(val);
                     vars.push(json!({
                         "name": k,
-                        "value": v.display_string(),
-                        "variablesReference": 0
+                        "value": val.display_string(),
+                        "variablesReference": child_ref
                     }));
                 }
             }
         } else if (2000..3000).contains(&var_ref) {
             let idx = (var_ref - 2001) as usize;
             if let Some(tk) = tl.ticks.get(idx) {
-                let v = session.verification();
                 vars.push(json!({
                     "name": "root_hash",
                     "value": tk.root_hash,
@@ -515,20 +628,31 @@ impl DapServer {
                 }));
             }
         } else if (3000..4000).contains(&var_ref) {
-            let status = session.cursor().timeline_status(tl.id);
+            let pruned_entry = trace.pruned.iter().find(|p| p.timeline_id == tl.id);
+            let converged_entry = trace.converged.iter().find(|c| c.from == tl.id);
+            let status_str = if let Some(p) = pruned_entry {
+                format!(
+                    "✕ PRUNED ({} @ t={}: {})",
+                    p.constraint_name, p.violation_tick, p.violation_value
+                )
+            } else if let Some(c) = converged_entry {
+                format!("▲ CONVERGED -> #{:02} @ t={}", c.into, c.at_tick)
+            } else {
+                "● VERIFIED".to_string()
+            };
             vars.push(json!({
                 "name": "timeline_status",
-                "value": format!("{} {}", status.marker(), status.label()),
+                "value": status_str,
                 "variablesReference": 0
             }));
-            for p in &session.trace().pruned {
+            for p in &trace.pruned {
                 vars.push(json!({
                     "name": format!("pruned_#{:02}", p.timeline_id),
                     "value": format!("✕ {} @ t={} ({})", p.constraint_name, p.violation_tick, p.violation_value),
                     "variablesReference": 0
                 }));
             }
-            if matches!(status, TimelineStatus::Active) && session.trace().pruned.is_empty() {
+            if pruned_entry.is_none() && trace.pruned.is_empty() {
                 vars.push(json!({
                     "name": "constraints",
                     "value": "● All satisfied",
@@ -541,22 +665,15 @@ impl DapServer {
 
     fn evaluate_expr(&self, session: &TraceSession, expr: &str) -> String {
         let cur = session.cursor();
-        match expr {
-            "tick" | "t" => cur.current_tick().to_string(),
-            "timeline" => format!("#{:02}", cur.current_timeline_id()),
-            "hash" => cur
-                .current_snapshot()
-                .map(|s| s.root_hash.clone())
-                .unwrap_or_default(),
-            _ => {
-                if let Some(val) = cur.current_snapshot().and_then(|s| s.values.get(expr)) {
-                    return val.display_string();
-                }
-                if let Ok(q) = execute_query(session.trace(), expr) {
-                    return format!("{} hit(s)", q.count);
-                }
-                "<undefined>".to_string()
-            }
+        if expr == "timeline" {
+            return format!("#{:02}", cur.current_timeline_id());
         }
+        if let Ok(val) = eval_watch_expr(cur.active_timeline(), cur.current_idx(), expr) {
+            return val.display_string();
+        }
+        if let Ok(q) = execute_query(session.trace(), expr) {
+            return format!("{} hit(s)", q.count);
+        }
+        "<undefined>".to_string()
     }
 }
