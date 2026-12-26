@@ -412,6 +412,8 @@ impl<'a> ExprParser<'a> {
                         | "ceil"
                         | "to_int"
                         | "to_float"
+                        | "sqrt"
+                        | "pow"
                 ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
@@ -547,6 +549,128 @@ impl<'a> ExprParser<'a> {
                     _ => Err(TraceError::InvalidWatch(
                         self.raw.to_string(),
                         "clamp() requires matching Int or Float arguments".to_string(),
+                    )),
+                }
+            }
+            "sqrt" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after sqrt(...)".to_string(),
+                    ));
+                }
+                let val = match arg1 {
+                    StateValue::Int(i) => i as f64,
+                    StateValue::Float(f) => f,
+                    _ => {
+                        return Err(TraceError::InvalidWatch(
+                            self.raw.to_string(),
+                            "sqrt() requires numeric argument".to_string(),
+                        ));
+                    }
+                };
+                if val < 0.0 {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "sqrt() of negative number".to_string(),
+                    ));
+                }
+                Ok(StateValue::Float(val.sqrt()))
+            }
+            "pow" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' in pow(base, exp)".to_string(),
+                    ));
+                }
+                let arg2 = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after pow(base, exp)".to_string(),
+                    ));
+                }
+                match (arg1, arg2) {
+                    (StateValue::Int(b), StateValue::Int(e)) if e >= 0 => {
+                        Ok(StateValue::Int(b.saturating_pow(e as u32)))
+                    }
+                    (StateValue::Int(b), StateValue::Int(e)) => {
+                        Ok(StateValue::Float((b as f64).powi(e as i32)))
+                    }
+                    (StateValue::Float(b), StateValue::Float(e)) => {
+                        Ok(StateValue::Float(b.powf(e)))
+                    }
+                    (StateValue::Int(b), StateValue::Float(e)) => {
+                        Ok(StateValue::Float((b as f64).powf(e)))
+                    }
+                    (StateValue::Float(b), StateValue::Int(e)) => {
+                        Ok(StateValue::Float(b.powi(e as i32)))
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "pow() requires numeric arguments".to_string(),
+                    )),
+                }
+            }
+            "sqrt" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after sqrt(...)".to_string(),
+                    ));
+                }
+                let val = match arg1 {
+                    StateValue::Int(i) => i as f64,
+                    StateValue::Float(f) => f,
+                    _ => {
+                        return Err(TraceError::InvalidWatch(
+                            self.raw.to_string(),
+                            "sqrt() requires numeric argument".to_string(),
+                        ));
+                    }
+                };
+                if val < 0.0 {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "sqrt() of negative number".to_string(),
+                    ));
+                }
+                Ok(StateValue::Float(val.sqrt()))
+            }
+            "pow" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' in pow(base, exp)".to_string(),
+                    ));
+                }
+                let arg2 = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after pow(base, exp)".to_string(),
+                    ));
+                }
+                match (arg1, arg2) {
+                    (StateValue::Int(b), StateValue::Int(e)) if e >= 0 => {
+                        Ok(StateValue::Int(b.saturating_pow(e as u32)))
+                    }
+                    (StateValue::Int(b), StateValue::Int(e)) => {
+                        Ok(StateValue::Float((b as f64).powi(e as i32)))
+                    }
+                    (StateValue::Float(b), StateValue::Float(e)) => {
+                        Ok(StateValue::Float(b.powf(e)))
+                    }
+                    (StateValue::Int(b), StateValue::Float(e)) => {
+                        Ok(StateValue::Float((b as f64).powf(e)))
+                    }
+                    (StateValue::Float(b), StateValue::Int(e)) => {
+                        Ok(StateValue::Float(b.powi(e as i32)))
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "pow() requires numeric arguments".to_string(),
                     )),
                 }
             }

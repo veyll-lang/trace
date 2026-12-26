@@ -33,6 +33,8 @@ enum BoolNode {
     BetweenTicks(i64, i64),
     Changed(String),
     IsEmpty(String),
+    NotEmpty(String),
+    IsFinal,
     HasKey(String),
     RegexMatch {
         path: String,
@@ -501,8 +503,9 @@ fn is_kw_at(input: &str, idx: usize, kw: &str) -> bool {
     if slice.len() < kw.len() || !slice[..kw.len()].eq_ignore_ascii_case(kw) {
         return false;
     }
-    let before_ok = idx == 0 || !input.as_bytes()[idx - 1].is_ascii_alphanumeric();
-    let after_ok = slice.len() == kw.len() || !slice.as_bytes()[kw.len()].is_ascii_alphanumeric();
+    let is_ident_byte = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    let before_ok = idx == 0 || !is_ident_byte(input.as_bytes()[idx - 1]);
+    let after_ok = slice.len() == kw.len() || !is_ident_byte(slice.as_bytes()[kw.len()]);
     before_ok && after_ok
 }
 
@@ -596,6 +599,20 @@ fn parse_predicate_atom(atom: &str, full_expr: &str) -> Result<BoolNode, TraceEr
             TraceError::InvalidQuery(full_expr.to_string(), "expected ')' in changed(...)".into())
         })?;
         return Ok(BoolNode::Changed(inner.trim().to_string()));
+    }
+
+    if trimmed.eq_ignore_ascii_case("is_final") {
+        return Ok(BoolNode::IsFinal);
+    }
+
+    if let Some(rest) = strip_prefix_ci(trimmed, "not_empty(") {
+        let inner = rest.strip_suffix(')').ok_or_else(|| {
+            TraceError::InvalidQuery(
+                full_expr.to_string(),
+                "expected ')' in not_empty(...)".into(),
+            )
+        })?;
+        return Ok(BoolNode::NotEmpty(inner.trim().to_string()));
     }
 
     if let Some(rest) = strip_prefix_ci(trimmed, "is_empty(") {
@@ -719,6 +736,15 @@ fn eval_bool_node(node: &BoolNode, timeline: &TraceTimeline, idx: usize) -> bool
             Some(StateValue::Struct { fields, .. }) => fields.is_empty(),
             _ => false,
         },
+        BoolNode::NotEmpty(path) => match resolve_value_path(&timeline.ticks[idx].values, path) {
+            None => false,
+            Some(StateValue::List(v)) | Some(StateValue::Tuple(v)) => !v.is_empty(),
+            Some(StateValue::Map(m)) => !m.is_empty(),
+            Some(StateValue::String(s)) => !s.is_empty(),
+            Some(StateValue::Struct { fields, .. }) => !fields.is_empty(),
+            _ => true,
+        },
+        BoolNode::IsFinal => idx + 1 == timeline.ticks.len(),
         BoolNode::HasKey(path) => resolve_value_path(&timeline.ticks[idx].values, path).is_some(),
         BoolNode::RegexMatch {
             path,

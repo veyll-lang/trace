@@ -609,4 +609,22 @@ mod tests {
         assert!(TraceIndex::decode_bytes(b"VYLIDX01\x01\x00\x00\x00\x00\x00\x00\x00").is_err());
         assert!(VylTrace::from_zstd_bytes(b"not zstd bytes").is_err());
     }
+
+    #[test]
+    fn test_v051_pow_sqrt_not_empty_and_is_final() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "pow(2, 10)").unwrap(),
+            StateValue::Int(1024)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "sqrt(81)").unwrap(),
+            StateValue::Float(9.0)
+        );
+        assert!(eval_watch_expr(tl, 0, "sqrt(-1)").is_err());
+
+        let q = execute_query(&trace, "where not_empty(Balance) AND is_final").unwrap();
+        assert_eq!(q.count, trace.timelines.len());
+    }
 }
