@@ -103,6 +103,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p veyl-trace --test integration
+      - run: cargo test -p veyl-trace --test conformance
 
   fixtures-and-compression:
     name: Fixtures, Zstd & Checkpoint Index

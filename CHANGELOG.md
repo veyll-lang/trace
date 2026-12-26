@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-26
+
+### Added
+- **General Availability:** Frozen `veyl-trace` CLI flags, `--json` schemas, `veyl-trace-dap` capabilities, and `.vyltrace` v1.0.0 verification semantics with an 18-month LTS commitment ([docs/CONTRACTS_V1.md](docs/CONTRACTS_V1.md)).
+- **Standalone Conformance Corpus:** Added [conformance/manifest.json](conformance/manifest.json), 6 `.vyltrace` conformance vectors, and `cargo test -p veyl-trace --test conformance` wired into CI.
+- **Migration & Operator Guide:** Added [docs/MIGRATION_AND_OPERATORS.md](docs/MIGRATION_AND_OPERATORS.md) covering `0.x -> 1.0` upgrades, CI/CD SARIF/proof/audit pipelines, and IDE DAP setup.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

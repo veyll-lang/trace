@@ -81,7 +81,7 @@ veyl-trace completions bash > veyl-trace.bash
 veyl-trace manpage -o veyl-trace.1
 ```
 
-See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) and [docs/WCAG_AUDIT.md](docs/WCAG_AUDIT.md) for security and WCAG 2.1 AA audit details.
+See [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md), [docs/WCAG_AUDIT.md](docs/WCAG_AUDIT.md), [docs/CONTRACTS_V1.md](docs/CONTRACTS_V1.md), [docs/MIGRATION_AND_OPERATORS.md](docs/MIGRATION_AND_OPERATORS.md), and [conformance/README.md](conformance/README.md) for v1.0.0 contracts, operator playbooks, audits, and conformance testing.
 
 ---
 

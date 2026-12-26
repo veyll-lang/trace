@@ -22,7 +22,7 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.7.0** | Completed | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
 | **0.8.0** | Completed | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
 | **0.9.0** | Completed | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
-| **1.0.0** | Next | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
+| **1.0.0** | Completed | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
 
 ---
 
@@ -107,12 +107,12 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **SBOM & Checksum Manifest:** Publish `SHA256SUMS` and a CycloneDX/SPDX SBOM alongside all signed Tier-1 release artifacts
 - [x] **Release Engineering:** Signed Tier-1 binaries (`x86_64`/`aarch64` Linux, macOS, Windows) for `veyl-trace` and `veyl-trace-dap`, shell completions (`bash`, `zsh`, `fish`, `powershell`), and generated man pages
 
-### 1.0.0 — General Availability & Stability Guarantee
+### 1.0.0 — General Availability & Stability Guarantee (Completed)
 
-- [ ] **Frozen Public Contracts:** Stability guarantee for `veyl-trace` CLI flags, `--json` output schemas, `veyl-trace-dap` capabilities, and `.vyltrace` v1.0.0 verification semantics
-- [ ] **Standalone Conformance Test Suite:** Ship a standalone `.vyltrace` v1.0.0 conformance corpus so third-party tools (IDEs, CI plugins) can verify compatibility without reading `trace` internals
-- [ ] **SemVer & LTS:** Strict Semantic Versioning across all 6 crates and an 18-month Long-Term Support window aligned with `veyll-lang/veyll` 1.0.0
-- [ ] **Migration & Operator Guide:** Complete `0.x -> 1.0` upgrade guide and CI/IDE deployment playbook
+- [x] **Frozen Public Contracts:** Stability guarantee for `veyl-trace` CLI flags, `--json` output schemas, `veyl-trace-dap` capabilities, and `.vyltrace` v1.0.0 verification semantics
+- [x] **Standalone Conformance Test Suite:** Ship a standalone `.vyltrace` v1.0.0 conformance corpus so third-party tools (IDEs, CI plugins) can verify compatibility without reading `trace` internals
+- [x] **SemVer & LTS:** Strict Semantic Versioning across all 6 crates and an 18-month Long-Term Support window aligned with `veyll-lang/veyll` 1.0.0
+- [x] **Migration & Operator Guide:** Complete `0.x -> 1.0` upgrade guide and CI/IDE deployment playbook
 
 ### 2.0.0 — Distributed Causal Traces & Multi-Platform Scale
 
