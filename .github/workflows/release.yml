@@ -204,7 +204,7 @@ jobs:
                       "type": "library",
                       "name": p["name"],
                       "version": p["version"],
-                      "purl": f"pkg:cargo/{p[\"name\"]}@{p[\"version\"]}"
+                      "purl": "pkg:cargo/" + p["name"] + "@" + p["version"]
                   }
                   for p in meta.get("packages", [])
               ]
