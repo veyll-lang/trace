@@ -1,6 +1,10 @@
 <div align="center">
 
-<img alt="Veyll Trace — Rewind the timeline." src="./assets/readme/veyll-animated-banner-dark.gif" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/veyll-trace-animated-banner.gif" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/readme/veyll-trace-animated-banner-light.gif" />
+  <img alt="Veyll Trace — Rewind the timeline." src="./assets/readme/veyll-trace-animated-banner.gif" width="100%">
+</picture>
 
 <br><br>
 
@@ -184,6 +188,6 @@ Dual-licensed under **MIT** OR **Apache-2.0**.
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/footer-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/footer-light.svg" />
-    <img alt="Veyll — Beyond linear execution." src="./assets/readme/footer-dark.svg" width="100%" />
+    <img alt="Veyll Trace — Rewind the timeline." src="./assets/readme/footer-dark.svg" width="100%" />
   </picture>
 </p>

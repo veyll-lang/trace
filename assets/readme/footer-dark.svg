@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 120" width="1280" height="120" fill="none" role="img" aria-label="Veyll — Beyond linear execution.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 120" width="1280" height="120" fill="none" role="img" aria-label="Veyll Trace — Rewind the timeline.">
   <style>
-    @keyframes traceFlow {
-      0% { stroke-dashoffset: 640; }
-      100% { stroke-dashoffset: 0; }
+    @keyframes traceRewind {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 640; }
     }
     @keyframes planePulse {
       0%, 100% { opacity: 0.35; }
@@ -14,11 +14,11 @@
     }
     .flow-a {
       stroke-dasharray: 90 550;
-      animation: traceFlow 4.2s linear infinite;
+      animation: traceRewind 4.2s linear infinite;
     }
     .flow-b {
       stroke-dasharray: 70 570;
-      animation: traceFlow 4.2s linear infinite;
+      animation: traceRewind 4.2s linear infinite;
       animation-delay: -2.1s;
     }
     .plane {
@@ -38,25 +38,25 @@
   <path d="M0 38 L520 38 L576 22 L704 22 L760 38 L1280 38" stroke="#232A3B" stroke-width="1.25"/>
   <path d="M520 38 L576 54 L704 54 L760 38" stroke="#232A3B" stroke-width="1.25"/>
 
-  <!-- Animated deterministic pulses -->
-  <path class="flow-a" d="M0 38 L520 38 L576 22 L704 22 L760 38 L1280 38" stroke="#5B6BF8" stroke-width="2" stroke-linecap="round"/>
+  <!-- Animated reverse-scrubbing pulses -->
+  <path class="flow-a" d="M0 38 L520 38 L576 22 L704 22 L760 38 L1280 38" stroke="#E5A93C" stroke-width="2" stroke-linecap="round"/>
   <path class="flow-b" d="M0 38 L520 38 L576 54 L704 54 L760 38 L1280 38" stroke="#2CC7D0" stroke-width="1.75" stroke-linecap="round"/>
 
   <!-- Center constraint plane marker -->
   <line class="plane" x1="640" y1="10" x2="640" y2="66" stroke="#E5A93C" stroke-width="1.25" stroke-dasharray="3 3"/>
 
-  <!-- Verified convergence node -->
-  <rect class="node" x="635" y="33" width="10" height="10" fill="#34D399"/>
+  <!-- Center amber playhead block -->
+  <rect class="node" x="635" y="33" width="10" height="10" fill="#E5A93C"/>
 
-  <!-- Left micro glyph + wordmark -->
-  <g transform="translate(48, 72) scale(0.42)">
-    <path d="M8 12H16L32 44L36 36H44L36 52H28L8 12Z" fill="#F1F3F7"/>
-    <path d="M39 30L48 12H56L47 30H39Z" fill="#5B6BF8"/>
-    <path d="M28 26L35 12H43L36 26H28Z" fill="#F1F3F7"/>
+  <!-- Left micro Veyll Trace icon + wordmark -->
+  <g transform="translate(48, 71) scale(0.44)">
+    <path d="M10 46L24 18H33L19 46H10Z" fill="#F1F3F7"/>
+    <path d="M31 46L45 18H54L40 46H31Z" fill="#F1F3F7"/>
+    <rect x="26" y="28" width="12" height="8" fill="#E5A93C"/>
   </g>
-  <text x="82" y="91" fill="#F1F3F7" font-family="'Space Grotesk', sans-serif" font-size="18" font-weight="500" letter-spacing="-0.02em">Veyll</text>
-  <text x="134" y="90" fill="#5E667A" font-family="'JetBrains Mono', monospace" font-size="11">· Beyond linear execution.</text>
+  <text x="82" y="91" fill="#F1F3F7" font-family="'Space Grotesk', sans-serif" font-size="18" font-weight="500" letter-spacing="-0.02em">Veyll Trace</text>
+  <text x="184" y="90" fill="#5E667A" font-family="'JetBrains Mono', monospace" font-size="11">· Rewind the timeline.</text>
 
   <!-- Right metadata -->
-  <text x="1232" y="90" text-anchor="end" fill="#5E667A" font-family="'JetBrains Mono', monospace" font-size="11">veyll-lang/veyll · MIT / Apache-2.0 · v1.0.0</text>
+  <text x="1232" y="90" text-anchor="end" fill="#5E667A" font-family="'JetBrains Mono', monospace" font-size="11">veyll-lang/trace · MIT / Apache-2.0 · v1.0.0</text>
 </svg>
