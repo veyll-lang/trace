@@ -1,0 +1,16 @@
+* text=auto
+
+*.vyltrace text eol=lf
+*.vyl text eol=lf
+*.vyltest text eol=lf
+*.json text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.html text eol=lf
+*.svg text eol=lf
+
+*.zst binary
+*.idx binary

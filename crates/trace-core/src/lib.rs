@@ -854,4 +854,29 @@ mod tests {
         };
         assert_eq!(batch_bad.summary_line(), "✕ BATCH FAILED (1/2)");
     }
+
+    #[test]
+    fn test_audit_receipt_crlf_lf_cross_platform_invariant() {
+        let src = fixture_path("ledger.vyltrace");
+        let raw = std::fs::read_to_string(&src).unwrap();
+        let lf = raw.replace("\r\n", "\n");
+        let crlf = lf.replace('\n', "\r\n");
+
+        let dir = std::env::temp_dir().join("trace_audit_eol_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let lf_path = dir.join("ledger_lf.vyltrace");
+        let crlf_path = dir.join("ledger_crlf.vyltrace");
+        std::fs::write(&lf_path, lf.as_bytes()).unwrap();
+        std::fs::write(&crlf_path, crlf.as_bytes()).unwrap();
+
+        let r_lf = create_audit_receipt(&lf_path).unwrap();
+        let r_crlf = create_audit_receipt(&crlf_path).unwrap();
+
+        assert_eq!(r_lf.trace_blake3, r_crlf.trace_blake3);
+        assert_eq!(r_lf.receipt_hash, r_crlf.receipt_hash);
+        assert!(verify_audit_receipt(&r_lf, Some(&crlf_path)).unwrap());
+        assert!(verify_audit_receipt(&r_crlf, Some(&lf_path)).unwrap());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

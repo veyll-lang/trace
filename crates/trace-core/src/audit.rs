@@ -133,10 +133,20 @@ fn parse_state_hash_hex(raw: &str) -> Option<StateHash> {
     Some(StateHash::new(arr))
 }
 
+/// Compute a deterministic BLAKE3 hex digest over the canonical compact JSON
+/// representation of a `VylTrace` (invariant to OS line endings and compression).
+fn canonical_trace_blake3(trace: &VylTrace) -> Result<String, TraceError> {
+    let canonical = serde_json::to_vec(trace)?;
+    Ok(format!(
+        "0x{}",
+        hex::encode(blake3::hash(&canonical).as_bytes())
+    ))
+}
+
 /// Generate a portable `ProofAttestation` for `(timeline_id, tick, key)` in `trace`.
 pub fn create_proof_attestation(
     trace: &VylTrace,
-    trace_bytes: Option<&[u8]>,
+    _trace_bytes: Option<&[u8]>,
     timeline_id: u64,
     tick: i64,
     key: &str,
@@ -160,13 +170,7 @@ pub fn create_proof_attestation(
         .clone();
 
     let proof = prove_tick_key(trace, timeline_id, tick, key)?;
-    let trace_blake3 = match trace_bytes {
-        Some(bytes) => format!("0x{}", hex::encode(blake3::hash(bytes).as_bytes())),
-        None => {
-            let canonical = serde_json::to_vec(trace)?;
-            format!("0x{}", hex::encode(blake3::hash(&canonical).as_bytes()))
-        }
-    };
+    let trace_blake3 = canonical_trace_blake3(trace)?;
     let attestation_hash =
         compute_attestation_hash(&trace_blake3, timeline_id, tick, key, &value, &tk.root_hash);
 
@@ -341,9 +345,8 @@ pub fn verify_proof_directory(
 
 /// Create a deterministic, tamper-evident `AuditReceipt` for a `.vyltrace` file.
 pub fn create_audit_receipt(path: &Path) -> Result<AuditReceipt, TraceError> {
-    let bytes = std::fs::read(path)?;
-    let trace_blake3 = format!("0x{}", hex::encode(blake3::hash(&bytes).as_bytes()));
     let trace = VylTrace::from_file(path)?;
+    let trace_blake3 = canonical_trace_blake3(&trace)?;
     let report = verify_trace(&trace);
 
     let mut timeline_final_hashes = BTreeMap::new();
@@ -377,8 +380,8 @@ pub fn verify_audit_receipt(
         return Ok(false);
     }
     if let Some(path) = trace_path {
-        let bytes = std::fs::read(path)?;
-        let actual_blake3 = format!("0x{}", hex::encode(blake3::hash(&bytes).as_bytes()));
+        let trace = VylTrace::from_file(path)?;
+        let actual_blake3 = canonical_trace_blake3(&trace)?;
         if actual_blake3 != receipt.trace_blake3 {
             return Ok(false);
         }
