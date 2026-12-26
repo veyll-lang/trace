@@ -549,3 +549,80 @@ fn test_cli_v074_distributed_commit_and_explain_sarif() {
     assert!(html_a.status.success());
     assert_eq!(html_a.stdout, html_b.stdout);
 }
+
+#[test]
+fn test_cli_v080_prove_verify_proof_batch_and_audit() {
+    let dir = std::env::temp_dir().join("veyl_trace_cli_v080_proofs");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let proof_path = dir.join("balance_t1.vylproof");
+    let receipt_path = dir.join("ledger.audit.json");
+
+    let prove = Command::new(bin_path())
+        .args([
+            "prove",
+            "--timeline",
+            "9",
+            "--tick",
+            "1",
+            "--key",
+            "Balance",
+            "-o",
+        ])
+        .arg(&proof_path)
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(prove.status.success());
+
+    let vp = Command::new(bin_path())
+        .args(["verify-proof", "--json", "--trace"])
+        .arg(fixture("ledger.vyltrace"))
+        .arg(&proof_path)
+        .output()
+        .unwrap();
+    assert!(vp.status.success());
+    let vpv: Value = serde_json::from_slice(&vp.stdout).unwrap();
+    assert_eq!(vpv["valid"], json!(true));
+
+    let batch = Command::new(bin_path())
+        .args(["verify-proof", "--json", "--dir"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert!(batch.status.success());
+    let bv: Value = serde_json::from_slice(&batch.stdout).unwrap();
+    assert_eq!(bv["valid"], json!(true));
+    assert_eq!(bv["verified"], json!(1));
+
+    // Tamper proof -> non-zero exit
+    let bad_proof = dir.join("tampered.vylproof");
+    let raw = std::fs::read_to_string(&proof_path).unwrap();
+    std::fs::write(&bad_proof, raw.replace("600", "999")).unwrap();
+    let bad_vp = Command::new(bin_path())
+        .args(["verify-proof"])
+        .arg(&bad_proof)
+        .output()
+        .unwrap();
+    assert!(!bad_vp.status.success());
+
+    let audit = Command::new(bin_path())
+        .args(["audit", "-o"])
+        .arg(&receipt_path)
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(audit.status.success());
+
+    let audit_ver = Command::new(bin_path())
+        .args(["audit", "--json", "--verify"])
+        .arg(&receipt_path)
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(audit_ver.status.success());
+    let av: Value = serde_json::from_slice(&audit_ver.stdout).unwrap();
+    assert_eq!(av["valid"], json!(true));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

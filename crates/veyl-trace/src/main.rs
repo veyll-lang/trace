@@ -6,10 +6,12 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use trace_core::{
-    diff_timelines, diff_traces_with_options, execute_query, explain_violation, export_trace,
-    format_unified_diff, parse_what_if_spec, query_to_junit, query_to_sarif, verification_to_junit,
-    verification_to_sarif, verify_trace, verify_trace_strict, violation_to_sarif, DiffOptions,
-    ExportFormat, IndexedTraceReader, ReportFormat, TraceIndex, VylTrace,
+    create_audit_receipt, create_proof_attestation, diff_timelines, diff_traces_with_options,
+    execute_query, explain_violation, export_trace, format_unified_diff, parse_what_if_spec,
+    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif,
+    verify_audit_receipt, verify_proof_attestation, verify_proof_directory, verify_trace,
+    verify_trace_strict, violation_to_sarif, AuditReceipt, DiffOptions, ExportFormat,
+    IndexedTraceReader, ProofAttestation, ReportFormat, TraceIndex, VylTrace,
 };
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
@@ -182,6 +184,38 @@ enum Commands {
         constraint: Option<String>,
         #[arg(long, value_enum, default_value_t = CliExplainFormat::Text)]
         format: CliExplainFormat,
+        #[arg(long)]
+        json: bool,
+        file: PathBuf,
+    },
+    /// Generate a portable BLAKE3 MerkleProof attestation for `(timeline, tick, key)`.
+    Prove {
+        #[arg(long)]
+        timeline: u64,
+        #[arg(long)]
+        tick: i64,
+        #[arg(long)]
+        key: String,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        file: PathBuf,
+    },
+    /// Verify a single `.vylproof`/`.json` attestation or batch-verify all proofs in `--dir`.
+    VerifyProof {
+        #[arg(long)]
+        trace: Option<PathBuf>,
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+        proof: Option<PathBuf>,
+    },
+    /// Generate or verify a tamper-evident audit receipt for a `.vyltrace` archive.
+    Audit {
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        verify: Option<PathBuf>,
         #[arg(long)]
         json: bool,
         file: PathBuf,
@@ -692,6 +726,128 @@ fn run() -> Result<ExitCode> {
                 }
             }
             Ok(ExitCode::SUCCESS)
+        }
+        Commands::Prove {
+            timeline,
+            tick,
+            key,
+            out,
+            file,
+        } => {
+            let bytes = std::fs::read(&file)?;
+            let trace = VylTrace::from_file(&file)?;
+            let att = create_proof_attestation(&trace, Some(&bytes), timeline, tick, &key)?;
+            let rendered = serde_json::to_string_pretty(&att)?;
+            if let Some(out_path) = out {
+                std::fs::write(&out_path, &rendered)?;
+                println!("● Wrote MerkleProof attestation to {}", out_path.display());
+            } else {
+                println!("{rendered}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::VerifyProof {
+            trace,
+            dir,
+            json,
+            proof,
+        } => {
+            let loaded_trace = match trace {
+                Some(p) => Some(VylTrace::from_file(&p)?),
+                None => None,
+            };
+            if let Some(dir_path) = dir {
+                let batch = verify_proof_directory(&dir_path, loaded_trace.as_ref())?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&batch)?);
+                } else {
+                    for r in &batch.results {
+                        let fname = r.file.as_deref().unwrap_or("<unknown>");
+                        println!("{fname}: {}", r.reason);
+                    }
+                    println!(
+                        "{} ({}/{} verified)",
+                        if batch.valid {
+                            "● BATCH VERIFIED"
+                        } else {
+                            "✕ BATCH FAILED"
+                        },
+                        batch.verified,
+                        batch.total
+                    );
+                }
+                return Ok(if batch.valid {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::FAILURE
+                });
+            }
+
+            let proof_path = proof.context("Provide `<proof.vylproof>` or `--dir <DIR>`")?;
+            let raw = std::fs::read_to_string(&proof_path)?;
+            let att: ProofAttestation = serde_json::from_str(&raw)?;
+            let res = verify_proof_attestation(&att, loaded_trace.as_ref());
+            if json {
+                println!("{}", serde_json::to_string_pretty(&res)?);
+            } else {
+                println!("{}", res.reason);
+            }
+            Ok(if res.valid {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
+        }
+        Commands::Audit {
+            out,
+            verify,
+            json,
+            file,
+        } => {
+            if let Some(receipt_path) = verify {
+                let raw = std::fs::read_to_string(&receipt_path)?;
+                let receipt: AuditReceipt = serde_json::from_str(&raw)?;
+                let ok = verify_audit_receipt(&receipt, Some(&file))?;
+                if json {
+                    let payload = serde_json::json!({
+                        "valid": ok,
+                        "receipt_hash": receipt.receipt_hash,
+                        "trace_blake3": receipt.trace_blake3,
+                    });
+                    println!("{}", serde_json::to_string_pretty(&payload)?);
+                } else if ok {
+                    println!("● AUDIT VERIFIED ({})", receipt.receipt_hash);
+                } else {
+                    println!("✕ AUDIT MISMATCH ({})", receipt.receipt_hash);
+                }
+                return Ok(if ok {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::FAILURE
+                });
+            }
+
+            let receipt = create_audit_receipt(&file)?;
+            let rendered = serde_json::to_string_pretty(&receipt)?;
+            if let Some(out_path) = out {
+                std::fs::write(&out_path, &rendered)?;
+                if json {
+                    println!("{rendered}");
+                } else {
+                    println!(
+                        "● Audit receipt {} -> {}",
+                        receipt.receipt_hash,
+                        out_path.display()
+                    );
+                }
+            } else {
+                println!("{rendered}");
+            }
+            Ok(if receipt.valid {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            })
         }
     }
 }
