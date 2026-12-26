@@ -1,0 +1,663 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\consensus.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 32,
+      "max_tick": 5,
+      "final_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xda94a788d97c9c8827edb7c66aecf274fb8bd28d45d6e4887c4857ec0c157fb1",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "propose",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xaf86177409eaeed5ff0a6962145bdfca3c63f2be58680a057c2f25b786e66e43",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x2730946ee76e8e819f6f005c284aeb2297959b365c42c0e5036c92a96ffbbc20",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "finalize",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "max_tick": 5,
+      "final_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xda94a788d97c9c8827edb7c66aecf274fb8bd28d45d6e4887c4857ec0c157fb1",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "propose",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xaf86177409eaeed5ff0a6962145bdfca3c63f2be58680a057c2f25b786e66e43",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x2730946ee76e8e819f6f005c284aeb2297959b365c42c0e5036c92a96ffbbc20",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7",
+          "values": {
+            "Proposal": {
+              "Int": 1
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "finalize",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "max_tick": 5,
+      "final_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "propose",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x21f7feec41c631ea0171ed55ef1e97525737bfddb3b5a31c27e9d3243edd5a73",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xd3fe1bba937f6234b061a27c545d14225ecc53b55bf2fbe3dc2849c83f38c529",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "finalize",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "max_tick": 5,
+      "final_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xf7e98cbc7aa024faf43004c14913c7179c33ba735120230e6efaf8da72124e30",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 0
+            }
+          },
+          "branch_event": {
+            "branch_name": "propose",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x21f7feec41c631ea0171ed55ef1e97525737bfddb3b5a31c27e9d3243edd5a73",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 1
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xd3fe1bba937f6234b061a27c545d14225ecc53b55bf2fbe3dc2849c83f38c529",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 2
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "vote",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d",
+          "values": {
+            "Proposal": {
+              "Int": 0
+            },
+            "Quorum": {
+              "Int": 3
+            },
+            "Votes": {
+              "Int": 3
+            }
+          },
+          "branch_event": {
+            "branch_name": "finalize",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 34,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 35,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 36,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 37,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 38,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 39,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 40,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 41,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 42,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 43,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 44,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 45,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 46,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 47,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 50,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 51,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 52,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 53,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 54,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 55,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 56,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 57,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 58,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 59,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 60,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 61,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 62,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    },
+    {
+      "timeline_id": 63,
+      "constraint_name": "QuorumReached",
+      "violation_tick": 5,
+      "violation_value": "unsatisfied across t=0..5"
+    }
+  ],
+  "converged": [
+    {
+      "from": 33,
+      "into": 32,
+      "at_tick": 5,
+      "state_hash": "0xb761af91c4d58380521224f6d777dceb90a6bdd863999d977ffe9e1e557042c7"
+    },
+    {
+      "from": 49,
+      "into": 48,
+      "at_tick": 5,
+      "state_hash": "0x56acb5aaff9205df193be4f4aba0ca3a70b6754da8fc74e111393daa1229ec1d"
+    }
+  ]
+}

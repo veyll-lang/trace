@@ -1,0 +1,67 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-horizontal-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-horizontal-light.svg" />
+    <img src="assets/logo-horizontal-dark.svg" alt="Veyll Trace" height="44" />
+  </picture>
+
+  <h1>Veyll Trace</h1>
+  <p><strong>Inspect every timeline. Reverse every tick.</strong></p>
+</div>
+
+Official temporal debugger, time-travel inspector, and deterministic replay engine for the [Veyll](https://github.com/veyll-lang/veyll) programming language.
+
+---
+
+## Core Capabilities
+
+- **Zero-Cost Bidirectional Time-Travel (`t → t + 1` and `t → t - 1`):** $O(1)$ projection over immutable `(timeline_id, t)` snapshots, with `stepBack`, `reverseContinue`, `goto_tick`, and `goto_hash`.
+- **Branching Timeline Navigation:** Inspect surviving (`●`), converged (`▲`), and pruned (`✕`) timelines side by side without restarting execution.
+- **Constraint Planes & Temporal Breakpoints:** Evaluate `Balance(t) < 200`, `on prune`, `on converge`, `on branch <name>`, `on change <var>`, and `at tick <t>`.
+- **Cryptographic Integrity & Diffing:** Verify BLAKE3 Merkle roots and IEEE-754 canonical floats (`schema_version = "1.0.0"`, backward-compatible with `0.3` / `0.3.0`) and pinpoint exact diverging ticks across traces.
+- **Multi-Frontend Engine:** Headless CLI (`veyl-trace`), interactive Ratatui TUI, full Debug Adapter Protocol server (`veyl-trace-dap` with `supportsStepBack: true`), and offline local web inspector (`veyl-trace serve`).
+
+---
+
+## Workspace Architecture
+
+| Crate | Purpose |
+| :--- | :--- |
+| `trace-core` | `.vyltrace` v1.0 loader, BLAKE3 Merkle verifier, $O(1)$ cursor, breakpoints, diffing, query engine, NDJSON ingestion, exporters |
+| `trace-engine` | Live `veyl debug --stream-json` bridge and watch expression manager |
+| `trace-dap` | Full `Content-Length` JSON-RPC DAP server (`veyl-trace-dap`) |
+| `trace-tui` | Keyboard-driven Ratatui terminal debugger |
+| `trace-web` | Offline zero-CDN local HTTP inspector (`127.0.0.1:7410`) |
+| `veyl-trace` | Unified CLI binary (`inspect`, `verify`, `diff`, `query`, `tui`, `serve`, `dap`, `export`) |
+
+---
+
+## CLI Quickstart
+
+```sh
+# Verify BLAKE3 Merkle integrity of every tick
+veyl-trace verify fixtures/ledger.vyltrace
+
+# Inspect timeline states and (t - 1 -> t) deltas
+veyl-trace inspect --tick 1 fixtures/ledger.vyltrace
+
+# Query pruned branches or state predicates
+veyl-trace query "pruned where constraint == NonNeg" fixtures/ledger.vyltrace
+veyl-trace query "where Balance < 1000" fixtures/ledger.vyltrace
+
+# Deterministic trace diffing
+veyl-trace diff left.vyltrace right.vyltrace
+
+# Launch interactive TUI or offline web inspector
+veyl-trace tui fixtures/ledger.vyltrace
+veyl-trace serve --port 7410 fixtures/ledger.vyltrace
+
+# Export Graphviz DOT, Mermaid, NDJSON, or CSV
+veyl-trace export --format mermaid fixtures/ledger.vyltrace
+```
+
+---
+
+## License
+
+Dual-licensed under [MIT OR Apache-2.0](https://github.com/veyll-lang/veyll).

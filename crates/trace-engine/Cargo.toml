@@ -1,0 +1,12 @@
+[package]
+name = "trace-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Live Veyll debug session bridge and watch manager."
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+trace-core = { path = "../trace-core" }

@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  unit:
+    name: Unit Tests
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace --lib
+
+  integration:
+    name: Integration Tests
+    needs: [fmt, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace --tests
+
+  determinism:
+    name: Replay & Export Determinism
+    needs: [unit, integration]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin veyl-trace
+      - run: |
+          ./target/release/veyl-trace verify fixtures/ledger.vyltrace
+          ./target/release/veyl-trace verify fixtures/consensus.vyltrace
+          ./target/release/veyl-trace verify fixtures/pendulum.vyltrace
+          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/a.ndjson
+          ./target/release/veyl-trace export --format ndjson fixtures/ledger.vyltrace > /tmp/b.ndjson
+          diff -u /tmp/a.ndjson /tmp/b.ndjson

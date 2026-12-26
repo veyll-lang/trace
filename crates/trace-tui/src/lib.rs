@@ -1,0 +1,85 @@
+pub mod app;
+pub mod ui;
+
+use anyhow::Result;
+use app::TuiApp;
+use crossterm::event::{self, Event, KeyEventKind};
+use crossterm::execute;
+use crossterm::terminal::{
+    disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
+};
+use ratatui::backend::CrosstermBackend;
+use ratatui::Terminal;
+use std::io;
+use std::path::Path;
+use std::time::Duration;
+use trace_engine::TraceSession;
+
+/// Launch the interactive Ratatui temporal debugger on a `.vyltrace` or `.vyl` file.
+pub fn run_tui(path: &Path) -> Result<()> {
+    let session = TraceSession::open_file(path)?;
+    let mut app = TuiApp::new(session);
+
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    let res = run_event_loop(&mut terminal, &mut app);
+
+    disable_raw_mode()?;
+    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
+
+    res
+}
+
+fn run_event_loop(
+    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    app: &mut TuiApp,
+) -> Result<()> {
+    loop {
+        terminal.draw(|f| ui::render(f, app))?;
+        if app.should_quit {
+            break;
+        }
+        if event::poll(Duration::from_millis(100))? {
+            if let Event::Key(key) = event::read()? {
+                if key.kind == KeyEventKind::Press {
+                    app.handle_key(key);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::backend::TestBackend;
+    use std::path::PathBuf;
+
+    #[test]
+    fn test_tui_app_navigation_and_render() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("fixtures")
+            .join("ledger.vyltrace");
+        let session = TraceSession::open_file(&fixture).unwrap();
+        let mut app = TuiApp::new(session);
+
+        assert_eq!(app.session.cursor().current_tick(), 0);
+        app.handle_key(KeyEvent::new(KeyCode::Char('l'), KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 1);
+        app.handle_key(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 0);
+
+        let backend = TestBackend::new(100, 30);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal.draw(|f| ui::render(f, &app)).unwrap();
+    }
+}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veyll Trace — Temporal Inspector</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --brand-primary: #5B6BF8;
+      --brand-secondary: #2CC7D0;
+      --brand-accent: #E5A93C;
+      --bg-primary: #0A0C10;
+      --bg-secondary: #0F1219;
+      --bg-surface: #151923;
+      --bg-elevated: #1C2230;
+      --text-primary: #F1F3F7;
+      --text-secondary: #9BA3B5;
+      --text-muted: #5E667A;
+      --border-hairline: #232A3B;
+      --state-success: #34D399;
+      --state-warning: #F59E0B;
+      --state-error: #F45B69;
+      --state-info: #5CA4F5;
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    [data-theme="light"] {
+      --brand-primary: #3E4CE0;
+      --brand-secondary: #0D8A94;
+      --brand-accent: #B57812;
+      --bg-primary: #F8F9FB;
+      --bg-secondary: #F0F2F6;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #E6E9F0;
+      --text-primary: #0E1117;
+      --text-secondary: #4A5264;
+      --text-muted: #7C8496;
+      --border-hairline: #D8DDE8;
+      --state-success: #0F8A5F;
+      --state-warning: #B4690E;
+      --state-error: #CC2936;
+      --state-info: #2563EB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+    .badge.ok { color: var(--state-success); border-color: var(--state-success); }
+    .badge.err { color: var(--state-error); border-color: var(--state-error); }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    button, input {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:hover { border-color: var(--brand-accent); }
+    input { cursor: text; min-width: 240px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    .panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-hairline);
+      padding: 14px;
+    }
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--brand-accent);
+      margin: 0 0 10px 0;
+    }
+    .scrubber-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--brand-accent);
+      border: none;
+      padding: 0;
+    }
+    svg {
+      width: 100%;
+      height: 280px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-hairline);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    th { color: var(--brand-accent); font-weight: 500; }
+    .delta { color: var(--brand-accent); }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .callout {
+      margin-top: 12px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .callout.pruned { border-color: var(--state-error); color: var(--state-error); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/assets/veyll-trace.svg" width="24" height="24" alt="Veyll Trace" />
+      <span>VEYLL TRACE</span>
+      <span id="sourceLabel" class="badge">loading...</span>
+      <span id="merkleBadge" class="badge">...</span>
+    </div>
+    <div class="controls">
+      <input id="queryInput" placeholder="Query (e.g. where Balance < 1000)" />
+      <button onclick="runQuery()">Query</button>
+      <button onclick="toggleTheme()">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2 class="panel-title">Timeline Bifurcation DAG (1:2 Slope)</h2>
+      <div class="scrubber-bar">
+        <button onclick="step(-1)">← Step Back</button>
+        <input id="tickSlider" type="range" min="0" max="0" value="0" oninput="onSlide(this.value)" />
+        <button onclick="step(1)">Step Forward →</button>
+        <span id="cursorLabel" class="mono"></span>
+      </div>
+      <svg id="dagSvg" viewBox="0 0 760 280"></svg>
+      <div id="prunedCallout" class="callout"></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">State Snapshot &amp; Diff</h2>
+      <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary)"></div>
+      <table>
+        <thead>
+          <tr><th>Variable</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
+        </thead>
+        <tbody id="stateBody"></tbody>
+      </table>
+      <div id="queryOut" class="callout" style="display:none"></div>
+    </section>
+  </main>
+
+  <script>
+    let DATA = null;
+    let activeTimelineIdx = 0;
+    let activeTickIdx = 0;
+
+    async function init() {
+      const res = await fetch('/api/trace');
+      DATA = await res.json();
+      document.getElementById('sourceLabel').textContent = `${DATA.trace.source_file} (v${DATA.verification.schema_version})`;
+      const badge = document.getElementById('merkleBadge');
+      if (DATA.verification.valid) {
+        badge.className = 'badge ok';
+        badge.textContent = `● VERIFIED (${DATA.verification.verified_ticks} ticks)`;
+      } else {
+        badge.className = 'badge err';
+        badge.textContent = `✕ TAMPERED (${DATA.verification.mismatches.length})`;
+      }
+      render();
+    }
+
+    function step(delta) {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      activeTickIdx = Math.max(0, Math.min(tl.ticks.length - 1, activeTickIdx + delta));
+      render();
+    }
+
+    function onSlide(v) {
+      activeTickIdx = Number(v);
+      render();
+    }
+
+    function selectNode(tlIdx, tkIdx) {
+      activeTimelineIdx = tlIdx;
+      activeTickIdx = tkIdx;
+      render();
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+
+    async function runQuery() {
+      const q = document.getElementById('queryInput').value.trim();
+      const box = document.getElementById('queryOut');
+      if (!q) { box.style.display = 'none'; return; }
+      const res = await fetch('/api/query?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      box.style.display = 'block';
+      box.textContent = `Query "${data.query}": ${data.count} hit(s) — ` +
+        data.hits.slice(0, 5).map(h => `${h.marker} #${String(h.timeline_id).padStart(2,'0')} t=${h.tick} (${h.summary})`).join(' | ');
+    }
+
+    function formatVal(v) {
+      if (v === null || v === undefined) return '∅';
+      if (typeof v !== 'object') return String(v);
+      const k = Object.keys(v)[0];
+      return k === 'Unit' ? '()' : String(v[k]);
+    }
+
+    function render() {
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      const tk = tl.ticks[activeTickIdx];
+      const prev = activeTickIdx > 0 ? tl.ticks[activeTickIdx - 1] : null;
+      const slider = document.getElementById('tickSlider');
+      slider.max = Math.max(0, tl.ticks.length - 1);
+      slider.value = activeTickIdx;
+      document.getElementById('cursorLabel').textContent = `#${String(tl.id).padStart(2,'0')} t=${tk.tick}`;
+      document.getElementById('hashBar').textContent = `Merkle Root: ${tk.root_hash}`;
+
+      const tbody = document.getElementById('stateBody');
+      tbody.innerHTML = '';
+      for (const [k, v] of Object.entries(tk.values)) {
+        const curStr = formatVal(v);
+        const prevStr = prev && prev.values[k] !== undefined ? formatVal(prev.values[k]) : '∅';
+        const changed = prev ? curStr !== prevStr : false;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${k}</td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      const pruned = DATA.trace.pruned;
+      const callout = document.getElementById('prunedCallout');
+      if (pruned.length > 0) {
+        callout.className = 'callout pruned';
+        callout.textContent = pruned.map(p => `✕ #${String(p.timeline_id).padStart(2,'0')} t=${p.violation_tick}: ${p.constraint_name} (${p.violation_value})`).join('  |  ');
+      } else {
+        callout.className = 'callout';
+        callout.textContent = '● All constraint planes satisfied across recorded timelines.';
+      }
+
+      renderDag();
+    }
+
+    function renderDag() {
+      const svg = document.getElementById('dagSvg');
+      svg.innerHTML = '';
+      const tls = DATA.trace.timelines;
+      const rowH = Math.max(36, Math.floor(220 / Math.max(1, tls.length)));
+      tls.forEach((tl, r) => {
+        const y = 32 + r * rowH;
+        const isRowActive = r === activeTimelineIdx;
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', 12);
+        label.setAttribute('y', y + 4);
+        label.setAttribute('fill', isRowActive ? '#E5A93C' : '#9BA3B5');
+        label.setAttribute('font-family', 'JetBrains Mono, monospace');
+        label.setAttribute('font-size', '11');
+        label.textContent = `#${String(tl.id).padStart(2,'0')}`;
+        svg.appendChild(label);
+
+        tl.ticks.forEach((tk, c) => {
+          const x = 70 + c * 110 + r * 14;
+          if (c > 0) {
+            const px = 70 + (c - 1) * 110 + r * 14;
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', px);
+            line.setAttribute('y1', y);
+            line.setAttribute('x2', x);
+            line.setAttribute('y2', y);
+            line.setAttribute('stroke', isRowActive ? '#E5A93C' : '#232A3B');
+            line.setAttribute('stroke-width', isRowActive ? '2' : '1');
+            svg.appendChild(line);
+          }
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', x);
+          circle.setAttribute('cy', y);
+          circle.setAttribute('r', (isRowActive && c === activeTickIdx) ? '7' : '5');
+          circle.setAttribute('fill', (isRowActive && c === activeTickIdx) ? '#E5A93C' : '#34D399');
+          circle.style.cursor = 'pointer';
+          circle.addEventListener('click', () => selectNode(r, c));
+          svg.appendChild(circle);
+        });
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

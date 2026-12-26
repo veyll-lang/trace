@@ -1,0 +1,14 @@
+[package]
+name = "trace-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Keyboard-driven Ratatui temporal debugger for Veyll."
+
+[dependencies]
+anyhow.workspace = true
+crossterm.workspace = true
+ratatui.workspace = true
+trace-core = { path = "../trace-core" }
+trace-engine = { path = "../trace-engine" }

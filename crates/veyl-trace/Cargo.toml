@@ -1,0 +1,22 @@
+[package]
+name = "veyl-trace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Official temporal debugger, time-travel inspector, and deterministic replay CLI for Veyll."
+
+[[bin]]
+name = "veyl-trace"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+trace-core = { path = "../trace-core" }
+trace-dap = { path = "../trace-dap" }
+trace-engine = { path = "../trace-engine" }
+trace-tui = { path = "../trace-tui" }
+trace-web = { path = "../trace-web" }

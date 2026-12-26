@@ -1,0 +1,113 @@
+# Veyll Trace Roadmap (`v0.1.0` → `v1.0.0`)
+
+**Last updated:** 2026-12-26  
+**Repository:** `veyll-lang/trace`  
+**Tagline:** *Inspect every timeline. Reverse every tick.*  
+**Accent Colour:** `#E5A93C` *(Constraint Amber)* / Light: `#B57812` *(Ochre)*
+
+This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, `veyl-trace-dap`, `trace-core`, `trace-engine`, `trace-dap`, `trace-tui`, `trace-web`) from `0.1.0` to `1.0.0`. Trace consumes the frozen `.vyltrace` v1.0.0 wire format and `veyl debug --stream-json` NDJSON streams produced by [`veyll-lang/veyll`](https://github.com/veyll-lang/veyll) without duplicating the compiler.
+
+---
+
+## Phase Overview
+
+| Phase | Status | Focus |
+| :--- | :--- | :--- |
+| **0.1.0** | Completed | Core 6-crate workspace, `.vyltrace` v1.0.0 + `0.3`/`0.3.0` loader, BLAKE3 Merkle verifier, $O(1)$ bidirectional cursor, CLI, DAP, TUI, offline Web inspector |
+| **0.2.0** | Next | Rich temporal query language, composite watch expressions, multi-timeline diffing, CI SARIF/JUnit exports |
+| **0.3.0** | Planned | Live non-blocking NDJSON streaming, memory-mapped million-tick `.vyltrace` reader, compressed `.vyltrace.zst` bundles |
+| **0.4.0** | Planned | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
+| **0.5.0** | Planned | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
+| **0.6.0** | Planned | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
+| **0.7.0** | Planned | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
+| **0.8.0** | Planned | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
+| **0.9.0** | Planned | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
+| **1.0.0** | Planned | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
+
+---
+
+## Releases (`0.1.0` → `1.0.0`)
+
+### 0.1.0 — Core Temporal Engine & CLI Foundation (Completed)
+
+- [x] 6-crate Rust workspace (`trace-core`, `trace-engine`, `trace-dap`, `trace-tui`, `trace-web`, `veyl-trace`) with strict `BTreeMap`/`BTreeSet` determinism and `#![forbid(unsafe_code)]` in `trace-core` and `trace-dap`
+- [x] `.vyltrace` v1.0.0 loader & validator with backward compatibility for `0.3` / `0.3.0` and `migrate_to_v1`
+- [x] Bit-for-bit BLAKE3 Merkle state tree & IEEE-754 canonical float normalization (`canonical_f64_bits`) matching `veyl-runtime`
+- [x] $O(1)$ bidirectional `TraceCursor` (`step_forward`, `step_back`, `goto_tick`, `goto_hash`, `continue_forward`, `reverse_continue`, `switch_timeline`)
+- [x] Conditional temporal breakpoints (`Balance(t) < 200`, `on prune`, `on converge`, `on branch <name>`, `on change <var>`, `at tick <t>`)
+- [x] Structural & cryptographic `diff_traces`, temporal `execute_query`, incremental `NdjsonIngestor`, and deterministic DOT / Mermaid / NDJSON / CSV exporters
+- [x] `TraceSession` bridging `.vyltrace` bundles and live `veyl debug --stream-json` invocations
+- [x] `veyl-trace-dap` JSON-RPC server (`supportsStepBack: true`, `reverseContinue`, timelines as threads, Merkle/constraint scopes)
+- [x] `trace-tui` Ratatui debugger and `trace-web` offline zero-CDN local inspector (`veyl-trace serve`)
+- [x] Real `.vyltrace` fixtures (`ledger`, `consensus`, `pendulum`) and end-to-end unit + integration tests
+
+### 0.2.0 — Rich Query Language, Watch Expressions & Multi-Timeline Diffing
+
+- [ ] **Composable Temporal Queries:** Boolean combinators (`AND`, `OR`, `NOT`), parenthesized grouping, regex string predicates (`=~`), and temporal window operators (`between t=2..6`)
+- [ ] **Composite Watch Expressions:** Nested field/index access (`Account.Balance`, `Queue[0]`, `Map["key"]`) and delta expressions (`Balance(t) - Balance(t - 1)`) in `trace-engine` and `trace-tui`
+- [ ] **Cross-Timeline & Multi-Run Diffing:** `veyl-trace diff --timeline <id>` for comparing two timelines inside the same `.vyltrace`, plus `--ignore-timestamps` / structural-only diff modes
+- [ ] **CI & Compliance Exporters:** Deterministic SARIF v2.1.0 and JUnit XML outputs for `verify` and `query` findings in CI pipelines
+
+### 0.3.0 — Live Streaming Engine & Large-Trace Scalability
+
+- [ ] **Incremental Live Attachment:** Non-blocking streaming reader over `veyl debug --stream-json` allowing inspection, stepping, and querying while long-running `.vyl` executions are still in progress
+- [ ] **Million-Tick Scalability:** Indexed/memory-mapped `.vyltrace` reader with lazy tick materialization and $O(\log T)$ checkpoint seeking so multi-million-tick traces open in `< 50ms`
+- [ ] **Compressed Replay Bundles:** Transparent Zstandard-compressed `.vyltrace.zst` support while preserving identical BLAKE3 Merkle roots and deterministic JSON serialization
+
+### 0.4.0 — Full DAP Parity & Editor Ecosystem Integration
+
+- [ ] **Complete DAP Request Surface:** `attach`, `restart`, `setDataBreakpoints` / `dataBreakpointInfo` (break on state variable mutation), `completions`, `loadedSources`, and `exceptionInfo` returning full constraint witness details
+- [ ] **Source-Span Mapping:** Map `(timeline_id, tick, branch_event)` frames directly to `.vyl` AST/HIR source file line and column spans when source files are present
+- [ ] **Logpoints & Hit Counts:** Non-stopping trace logpoints and hit-count conditions (`hitCount >= N`) in `trace-dap`
+- [ ] **Editor Presets:** Verified launch/attach templates and capability tests for VS Code (`veyll-lang/vscode`), Neovim (`nvim-dap`), and Prism (`veyll-lang/prism`)
+
+### 0.5.0 — Advanced TUI Workbench (`trace-tui`)
+
+- [ ] **Side-by-Side Timeline Diff Pane:** Synchronized dual-timeline cursor mode highlighting state divergence and hash mismatches inline
+- [ ] **Collapsible Composite Value Tree:** Expand/collapse `Struct`, `Enum`, `Map`, `List`, and `Tuple` values at `(timeline_id, t)`
+- [ ] **Constraint-Plane Matrix:** Dedicated pane showing every declared `constraint`/`invariant` across ticks `0..T` with `●`/`▲`/`✕` markers
+- [ ] **Navigation Polish:** Persistent tick bookmarks (`m`/`'`), search-hit jumping (`n`/`N`), and dark/light terminal palette profiles
+
+### 0.6.0 — Interactive Web Inspector (`trace-web`) & Visual Bifurcation Graph
+
+- [ ] **Scalable 1:2-Slope DAG Renderer:** Interactive pan/zoom SVG/Canvas bifurcation graph supporting 1,000+ timelines with branch-group collapsing and convergence edge highlighting
+- [ ] **State-Mutation Heatmap:** Timeline/tick matrix showing mutation density and constraint pressure across the execution space
+- [ ] **Interactive `MerkleProof` Explorer:** Click any `(timeline_id, t, key)` cell to inspect its BLAKE3 inclusion path and verify it client-side
+- [ ] **Side-by-Side Diff View & Offline HTML Export:** Visual diff mode in `veyl-trace serve` plus `veyl-trace export --format html` producing a self-contained zero-CDN report
+
+### 0.7.0 — Constraint Causality, Temporal Slicing & Counterexample Diagnostics
+
+- [ ] **Backward Temporal Slicing:** Given a pruned tick `(timeline_id, t)` or failed predicate, compute the minimal set of prior ticks and state transitions that contributed to the violation
+- [ ] **Minimal Divergence Analysis:** Automated explanation of the exact branch decision (`~>`) where a pruned timeline diverged from the nearest surviving (`●`) timeline
+- [ ] **SMT Counterexample Witness Integration:** Surface solver counterexample witnesses and parameter bounds alongside concrete tick snapshots
+
+### 0.8.0 — Cryptographic Proofs, Fuzzing & Performance Benchmarks
+
+- [ ] **Standalone Proof CLI:** `veyl-trace prove <file.vyltrace> --timeline <id> --tick <t> --key <var>` and `veyl-trace verify-proof` for portable cryptographic state attestations
+- [ ] **Tamper-Evident Audit Bundles:** Signed/checksummed verification summary receipts for regulated/financial `.vyltrace` archives
+- [ ] **Performance & Fuzzing Gates:** `criterion` benchmarks enforcing $O(1)$ cursor step latency and `cargo-fuzz` targets for `.vyltrace` JSON, temporal query parser, NDJSON ingestor, and DAP framing
+
+### 0.9.0 — Release Candidate, Security & WCAG 2.1 AA Audits
+
+- [ ] **Security Audit:** External/internal audit of `trace-dap` framing, `trace-web` HTTP request handling, and untrusted `.vyltrace` / NDJSON input parsing
+- [ ] **WCAG 2.1 AA Accessibility Audit:** Verify all CLI, TUI, and Web views pair colour with geometric markers (`●`, `▲`, `✕`), support full keyboard navigation, and honour `prefers-reduced-motion: reduce`
+- [ ] **Release Engineering:** Signed Tier-1 binaries (`x86_64`/`aarch64` Linux, macOS, Windows) for `veyl-trace` and `veyl-trace-dap`, shell completions (`bash`, `zsh`, `fish`, `powershell`), and generated man pages
+
+### 1.0.0 — General Availability & Stability Guarantee
+
+- [ ] **Frozen Public Contracts:** Stability guarantee for `veyl-trace` CLI flags, `--json` output schemas, `veyl-trace-dap` capabilities, and `.vyltrace` v1.0.0 verification semantics
+- [ ] **SemVer & LTS:** Strict Semantic Versioning across all 6 crates and an 18-month Long-Term Support window aligned with `veyll-lang/veyll` 1.0.0
+- [ ] **Migration & Operator Guide:** Complete `0.x -> 1.0` upgrade guide and CI/IDE deployment playbook
+
+---
+
+## Cross-Cutting Standards
+
+- **Strict Determinism:** All state maps, diff outputs, query hits, and exports use `BTreeMap` / `BTreeSet`—never `HashMap` / `HashSet` in any hashed or serialized path.
+- **Memory Safety:** `#![forbid(unsafe_code)]` enforced in `trace-core` and `trace-dap`.
+- **WCAG 2.1 AA Accessibility:** Never encode timeline or constraint state by colour alone; always pair colour with `●` (Verified/Active), `▲` (Branched/Converged), and `✕` (Violated/Pruned/Tampered).
+- **Offline-First Web UI:** `trace-web` must never perform external network requests or rely on external CDNs.
+
+---
+
+*Roadmap is a living document aligned with [`veyll-lang/.github/ROADMAP.md`](https://github.com/veyll-lang/.github/blob/main/ROADMAP.md).*

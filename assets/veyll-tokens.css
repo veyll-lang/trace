@@ -1,0 +1,39 @@
+/* Veyll Design System Tokens v1.0 */
+:root, [data-theme="dark"] {
+  --brand-primary: #5B6BF8;
+  --brand-secondary: #2CC7D0;
+  --brand-accent: #E5A93C;
+  --bg-primary: #0A0C10;
+  --bg-secondary: #0F1219;
+  --bg-surface: #151923;
+  --bg-elevated: #1C2230;
+  --text-primary: #F1F3F7;
+  --text-secondary: #9BA3B5;
+  --text-muted: #5E667A;
+  --border-hairline: #232A3B;
+  --state-success: #34D399;
+  --state-warning: #F59E0B;
+  --state-error: #F45B69;
+  --state-info: #5CA4F5;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+[data-theme="light"] {
+  --brand-primary: #3E4CE0;
+  --brand-secondary: #0D8A94;
+  --brand-accent: #B57812;
+  --bg-primary: #F8F9FB;
+  --bg-secondary: #F0F2F6;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #E6E9F0;
+  --text-primary: #0E1117;
+  --text-secondary: #4A5264;
+  --text-muted: #7C8496;
+  --border-hairline: #D8DDE8;
+  --state-success: #0F8A5F;
+  --state-warning: #B4690E;
+  --state-error: #CC2936;
+  --state-info: #2563EB;
+}
