@@ -10,5 +10,6 @@ description = "Keyboard-driven Ratatui temporal debugger for Veyll."
 anyhow.workspace = true
 crossterm.workspace = true
 ratatui.workspace = true
+serde_json.workspace = true
 trace-core = { path = "../trace-core" }
 trace-engine = { path = "../trace-engine" }

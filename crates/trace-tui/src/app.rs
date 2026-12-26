@@ -1,6 +1,8 @@
 use crate::theme::ThemeMode;
 use crossterm::event::{KeyCode, KeyEvent};
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::process::{Command, Stdio};
 use trace_core::{execute_query, parse_breakpoint, QueryResult, StateValue};
 use trace_engine::TraceSession;
 
@@ -295,35 +297,32 @@ impl TuiApp {
                 self.prompt_mode = PromptMode::Query;
                 self.input_buffer.clear();
             }
+            KeyCode::Char('m') => {
+                self.prompt_mode = PromptMode::SetBookmark;
+                self.input_buffer.clear();
+            }
+            KeyCode::Char('\'') => {
+                self.prompt_mode = PromptMode::JumpBookmark;
+                self.input_buffer.clear();
+            }
+            KeyCode::Char(':') => {
+                self.prompt_mode = PromptMode::CommandPalette;
+                self.input_buffer.clear();
+            }
+            KeyCode::Char('y') => {
+                self.copy_current_snapshot(false);
+            }
+            KeyCode::Char('Y') => {
+                self.copy_current_snapshot(true);
+            }
             KeyCode::Char('n') => {
-                if let Some(first_key) = self
-                    .session
-                    .cursor()
-                    .current_snapshot()
-                    .and_then(|s| s.values.keys().next().cloned())
-                {
-                    if let Some(mv) = self.session.cursor_mut().goto_next_change(&first_key) {
-                        self.status_message =
-                            format!("→ Next change of {first_key} at t={}", mv.to_tick);
-                    } else {
-                        self.status_message = format!("No later change for {first_key}.");
-                    }
-                }
+                self.jump_query_or_change(true);
+            }
+            KeyCode::Char('N') => {
+                self.jump_query_or_change(false);
             }
             KeyCode::Char('p') => {
-                if let Some(first_key) = self
-                    .session
-                    .cursor()
-                    .current_snapshot()
-                    .and_then(|s| s.values.keys().next().cloned())
-                {
-                    if let Some(mv) = self.session.cursor_mut().goto_prev_change(&first_key) {
-                        self.status_message =
-                            format!("← Prev change of {first_key} at t={}", mv.to_tick);
-                    } else {
-                        self.status_message = format!("No earlier change for {first_key}.");
-                    }
-                }
+                self.jump_change(false);
             }
             _ => {}
         }
@@ -468,13 +467,179 @@ impl TuiApp {
                         self.session.add_watch(&name, &expr);
                         self.status_message = format!("Added watch: {name} = {expr}");
                     }
-                    PromptMode::SetBookmark
-                    | PromptMode::JumpBookmark
-                    | PromptMode::CommandPalette
-                    | PromptMode::Normal => {}
+                    PromptMode::SetBookmark => {
+                        if let Some(ch) = input.chars().next() {
+                            let tl_id = self.session.cursor().current_timeline_id();
+                            let tick = self.session.cursor().current_tick();
+                            self.bookmarks.insert(ch, (tl_id, tick));
+                            self.status_message =
+                                format!("Bookmarked '{ch}' -> #{tl_id:02} @ t={tick}");
+                        }
+                    }
+                    PromptMode::JumpBookmark => {
+                        if let Some(ch) = input.chars().next() {
+                            if let Some(&(tl_id, tick)) = self.bookmarks.get(&ch) {
+                                let _ = self.session.cursor_mut().switch_timeline(tl_id);
+                                if let Err(e) = self.session.cursor_mut().goto_tick(tick) {
+                                    self.status_message = e.to_string();
+                                } else {
+                                    self.status_message = format!(
+                                        "Jumped to bookmark '{ch}' (#{tl_id:02} @ t={tick})"
+                                    );
+                                }
+                            } else {
+                                self.status_message = format!("Bookmark '{ch}' not set");
+                            }
+                        }
+                    }
+                    PromptMode::CommandPalette => {
+                        self.execute_palette_command(&input);
+                    }
+                    PromptMode::Normal => {}
                 }
             }
             _ => {}
+        }
+    }
+
+    fn jump_query_or_change(&mut self, forward: bool) {
+        if let Some(q) = &self.last_query {
+            if !q.hits.is_empty() {
+                let len = q.hits.len();
+                let idx = if forward {
+                    (self.query_hit_idx + 1) % len
+                } else {
+                    (self.query_hit_idx + len - 1) % len
+                };
+                self.query_hit_idx = idx;
+                let hit = q.hits[idx].clone();
+                if self
+                    .session
+                    .cursor()
+                    .timeline_ids()
+                    .contains(&hit.timeline_id)
+                {
+                    let _ = self.session.cursor_mut().switch_timeline(hit.timeline_id);
+                    let _ = self.session.cursor_mut().goto_tick(hit.tick);
+                }
+                self.status_message = format!(
+                    "Hit {}/{}: {} #{:02} t={}",
+                    idx + 1,
+                    len,
+                    hit.marker,
+                    hit.timeline_id,
+                    hit.tick
+                );
+                return;
+            }
+        }
+        self.jump_change(forward);
+    }
+
+    fn jump_change(&mut self, forward: bool) {
+        if let Some(first_key) = self
+            .session
+            .cursor()
+            .current_snapshot()
+            .and_then(|s| s.values.keys().next().cloned())
+        {
+            let mv = if forward {
+                self.session.cursor_mut().goto_next_change(&first_key)
+            } else {
+                self.session.cursor_mut().goto_prev_change(&first_key)
+            };
+            if let Some(mv) = mv {
+                self.status_message = format!(
+                    "{} change of {first_key} at t={}",
+                    if forward { "→ Next" } else { "← Prev" },
+                    mv.to_tick
+                );
+            } else {
+                self.status_message = format!(
+                    "No {} change for {first_key}.",
+                    if forward { "later" } else { "earlier" }
+                );
+            }
+        }
+    }
+
+    fn execute_palette_command(&mut self, cmd: &str) {
+        let trimmed = cmd.trim().trim_start_matches(':').to_ascii_lowercase();
+        match trimmed.as_str() {
+            "diff" => self.center_view = CenterView::DiffPane,
+            "matrix" => self.center_view = CenterView::ConstraintMatrix,
+            "state" => self.center_view = CenterView::StateTree,
+            "theme" => {
+                self.theme_mode = self.theme_mode.toggle();
+                self.status_message = format!("Theme: {}", self.theme_mode.label());
+            }
+            "copy json" => self.copy_current_snapshot(false),
+            "copy md" | "copy markdown" => self.copy_current_snapshot(true),
+            "clear-watches" => {
+                self.session.clear_watches();
+                self.status_message = "Cleared all watches.".to_string();
+            }
+            "help" => self.show_help = true,
+            "quit" | "q" => self.should_quit = true,
+            _ => self.status_message = format!("Unknown command ':{trimmed}'"),
+        }
+    }
+
+    fn copy_current_snapshot(&mut self, markdown: bool) {
+        let cur = self.session.cursor();
+        let tl_id = cur.current_timeline_id();
+        let Some(snap) = cur.current_snapshot() else {
+            return;
+        };
+        let payload = if markdown {
+            let mut out = format!(
+                "### Timeline #{tl_id:02} @ t={}\n- Root: `{}`\n\n| Variable | Value |\n| :--- | :--- |\n",
+                snap.tick, snap.root_hash
+            );
+            for (k, v) in &snap.values {
+                out.push_str(&format!("| `{k}` | `{}` |\n", v.display_string()));
+            }
+            out
+        } else {
+            serde_json::to_string_pretty(&serde_json::json!({
+                "timeline_id": tl_id,
+                "tick": snap.tick,
+                "root_hash": snap.root_hash,
+                "values": snap.values,
+            }))
+            .unwrap_or_default()
+        };
+
+        try_os_clipboard(&payload);
+        self.last_clipboard = Some(payload);
+        self.status_message = format!(
+            "Copied {} snapshot (#{tl_id:02} @ t={})",
+            if markdown { "Markdown" } else { "JSON" },
+            snap.tick
+        );
+    }
+}
+
+fn try_os_clipboard(text: &str) {
+    let cmd_spec: Option<(&str, &[&str])> = if cfg!(target_os = "windows") {
+        Some(("clip", &[]))
+    } else if cfg!(target_os = "macos") {
+        Some(("pbcopy", &[]))
+    } else {
+        Some(("xclip", &["-selection", "clipboard"]))
+    };
+    if let Some((bin, args)) = cmd_spec {
+        if let Ok(mut child) = Command::new(bin)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(text.as_bytes());
+            }
+            let _ = child.wait();
         }
     }
 }
