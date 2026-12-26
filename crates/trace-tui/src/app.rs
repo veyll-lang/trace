@@ -293,6 +293,10 @@ impl TuiApp {
                 self.session.clear_watches();
                 self.status_message = "Cleared all watches.".to_string();
             }
+            KeyCode::Char('X') => {
+                self.bookmarks.clear();
+                self.status_message = "Cleared all bookmarks.".to_string();
+            }
             KeyCode::Char('/') => {
                 self.prompt_mode = PromptMode::Query;
                 self.input_buffer.clear();
@@ -581,7 +585,30 @@ impl TuiApp {
             }
             "help" => self.show_help = true,
             "quit" | "q" => self.should_quit = true,
-            _ => self.status_message = format!("Unknown command ':{trimmed}'"),
+            other => {
+                if let Some(rest) = other.strip_prefix("goto ") {
+                    if let Ok(t) = rest.trim().parse::<i64>() {
+                        match self.session.cursor_mut().goto_tick(t) {
+                            Ok(mv) => self.status_message = format!("Jumped to t={}", mv.to_tick),
+                            Err(e) => self.status_message = e.to_string(),
+                        }
+                    } else {
+                        self.status_message = format!("Invalid tick '{rest}'");
+                    }
+                } else if let Some(rest) = other.strip_prefix("tl ") {
+                    let clean = rest.trim().strip_prefix('#').unwrap_or(rest.trim());
+                    if let Ok(id) = clean.parse::<u64>() {
+                        match self.session.cursor_mut().switch_timeline(id) {
+                            Ok(_) => self.status_message = format!("Switched to timeline #{id:02}"),
+                            Err(e) => self.status_message = e.to_string(),
+                        }
+                    } else {
+                        self.status_message = format!("Invalid timeline '{rest}'");
+                    }
+                } else {
+                    self.status_message = format!("Unknown command ':{trimmed}'");
+                }
+            }
         }
     }
 

@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
-use trace_core::{execute_query, VerificationReport, VylTrace};
+use trace_core::{execute_query, prove_tick_key, verify_key_proof, VerificationReport, VylTrace};
 use trace_engine::TraceSession;
 
 const INDEX_HTML: &str = include_str!("index.html");
@@ -87,6 +87,46 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
             }
         }
     }
+    if let Some(qs) = url.strip_prefix("/api/proof?") {
+        let mut tl_id: Option<u64> = None;
+        let mut tick: Option<i64> = None;
+        let mut key: Option<String> = None;
+        for part in qs.split('&') {
+            if let Some((k, v)) = part.split_once('=') {
+                let val = url_decode(v);
+                match k {
+                    "timeline" => tl_id = val.parse().ok(),
+                    "tick" => tick = val.parse().ok(),
+                    "key" => key = Some(val),
+                    _ => {}
+                }
+            }
+        }
+        if let (Some(tl), Some(t), Some(k)) = (tl_id, tick, key) {
+            match prove_tick_key(session.trace(), tl, t, &k) {
+                Ok(proof) => {
+                    let verified =
+                        verify_key_proof(session.trace(), tl, t, &k, &proof).unwrap_or(false);
+                    let json = serde_json::json!({
+                        "timeline_id": tl,
+                        "tick": t,
+                        "key": k,
+                        "verified": verified,
+                        "proof": proof,
+                    })
+                    .to_string();
+                    return json_response(json);
+                }
+                Err(e) => {
+                    let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                    return json_response(json);
+                }
+            }
+        }
+        let json = serde_json::json!({ "error": "expected timeline, tick, and key parameters" })
+            .to_string();
+        return json_response(json);
+    }
 
     Response::from_string("Not Found").with_status_code(StatusCode(404))
 }
@@ -161,5 +201,7 @@ mod tests {
         assert_eq!(resp.status_code(), StatusCode(200));
         let q_resp = route_request(&session, "/api/query?q=pruned");
         assert_eq!(q_resp.status_code(), StatusCode(200));
+        let p_resp = route_request(&session, "/api/proof?timeline=9&tick=0&key=Balance");
+        assert_eq!(p_resp.status_code(), StatusCode(200));
     }
 }

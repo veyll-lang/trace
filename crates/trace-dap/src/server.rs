@@ -493,6 +493,39 @@ impl DapServer {
                     })),
                 )?;
             }
+            "stepOut" => {
+                let Some(session) = &mut self.session else {
+                    let seq = self.next_seq();
+                    self.send_response(
+                        writer,
+                        DapResponse::err(seq, req, "No active trace session"),
+                    )?;
+                    return Ok(false);
+                };
+                let cur_idx = session.cursor().current_idx();
+                let ticks = &session.cursor().active_timeline().ticks;
+                let target_tick = ticks
+                    .iter()
+                    .skip(cur_idx + 1)
+                    .find(|tk| tk.branch_event.is_some())
+                    .or_else(|| ticks.last())
+                    .map(|tk| tk.tick);
+                if let Some(t) = target_tick {
+                    let _ = session.cursor_mut().goto_tick(t);
+                }
+                let tl_id = session.cursor().current_timeline_id();
+                let seq = self.next_seq();
+                self.send_response(writer, DapResponse::ok(seq, req, None))?;
+                self.send_event(
+                    writer,
+                    "stopped",
+                    Some(json!({
+                        "reason": "step",
+                        "threadId": tl_id,
+                        "allThreadsStopped": true
+                    })),
+                )?;
+            }
             "continue" => {
                 self.run_until_stop(true, req, writer)?;
             }

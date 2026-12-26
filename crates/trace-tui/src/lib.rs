@@ -178,5 +178,16 @@ mod tests {
         assert_eq!(app::flatten_state_tree(&root_map, &expanded).len(), 1);
         expanded.insert("Acct".to_string());
         assert_eq!(app::flatten_state_tree(&root_map, &expanded).len(), 2);
+
+        // Palette :goto 2 and X clear bookmarks
+        app.handle_key(KeyEvent::new(KeyCode::Char(':'), KeyModifiers::NONE));
+        for ch in "goto 2".chars() {
+            app.handle_key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE));
+        }
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 2);
+
+        app.handle_key(KeyEvent::new(KeyCode::Char('X'), KeyModifiers::NONE));
+        assert!(app.bookmarks.is_empty());
     }
 }
