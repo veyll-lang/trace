@@ -758,7 +758,22 @@ impl DapServer {
                     )?;
                     return Ok(false);
                 };
-                let result = self.evaluate_expr(session, expr);
+                let result = if expr.eq_ignore_ascii_case("explain") {
+                    let tl_id = session.cursor().current_timeline_id();
+                    let tick = session.cursor().current_tick();
+                    match trace_core::explain_violation(
+                        session.trace(),
+                        tl_id,
+                        Some(tick),
+                        None,
+                        None,
+                    ) {
+                        Ok(rep) => format!("{} | {}", rep.summary, rep.divergence.summary),
+                        Err(e) => format!("explain error: {e}"),
+                    }
+                } else {
+                    self.evaluate_expr(session, expr)
+                };
                 let seq = self.next_seq();
                 self.send_response(
                     writer,

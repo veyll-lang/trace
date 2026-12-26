@@ -70,6 +70,9 @@ mod tests {
         input.push_str(&frame(
             &json!({"seq": 19, "type": "request", "command": "modules", "arguments": {}}),
         ));
+        input.push_str(&frame(
+            &json!({"seq": 20, "type": "request", "command": "evaluate", "arguments": {"expression": "explain"}}),
+        ));
         input.push_str(&frame(&json!({"seq": 17, "type": "request", "command": "setBreakpoints", "arguments": {"breakpoints": [{"line": 1, "condition": "???"}]}})));
         input.push_str(&frame(
             &json!({"seq": 18, "type": "request", "command": "disconnect", "arguments": {}}),
@@ -126,6 +129,15 @@ mod tests {
             .find(|m| m["type"] == "response" && m["command"] == "modules")
             .unwrap();
         assert_eq!(mod_resp["body"]["totalModules"], json!(1));
+
+        let explain_eval = msgs
+            .iter()
+            .rfind(|m| m["type"] == "response" && m["command"] == "evaluate")
+            .unwrap();
+        assert!(explain_eval["body"]["result"]
+            .as_str()
+            .unwrap()
+            .contains("backward slice"));
 
         let bad_bp_resp = msgs
             .iter()

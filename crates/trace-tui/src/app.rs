@@ -615,6 +615,23 @@ impl TuiApp {
                     self.status_message = format!("Bookmarks: {}", list.join(", "));
                 }
             }
+            "explain" => {
+                let tl_id = self.session.cursor().current_timeline_id();
+                let tick = self.session.cursor().current_tick();
+                match trace_core::explain_violation(
+                    self.session.trace(),
+                    tl_id,
+                    Some(tick),
+                    None,
+                    None,
+                ) {
+                    Ok(rep) => {
+                        self.status_message =
+                            format!("{} | {}", rep.summary, rep.divergence.summary);
+                    }
+                    Err(e) => self.status_message = e.to_string(),
+                }
+            }
             "help" => self.show_help = true,
             "quit" | "q" => self.should_quit = true,
             other => {

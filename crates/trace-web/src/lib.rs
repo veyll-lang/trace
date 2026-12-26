@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 use trace_core::{
-    compute_deltas, diff_timelines, execute_query, explain_violation, parse_what_if_spec,
-    prove_tick_key, verify_key_proof, verify_trace, DiffOptions, VerificationReport, VylTrace,
+    compute_deltas, diff_timelines, execute_query, explain_all_pruned, explain_violation,
+    parse_what_if_spec, prove_tick_key, verify_key_proof, verify_trace, DiffOptions,
+    VerificationReport, VylTrace,
 };
 use trace_engine::TraceSession;
 
@@ -190,6 +191,18 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
         })
         .to_string();
         return json_response(json);
+    }
+    if url == "/api/explain/all" {
+        match explain_all_pruned(session.trace()) {
+            Ok(reports) => {
+                let json = serde_json::to_string(&reports).unwrap_or_else(|_| "[]".to_string());
+                return json_response(json);
+            }
+            Err(e) => {
+                let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                return json_response(json);
+            }
+        }
     }
     if url == "/api/explain" || url.starts_with("/api/explain?") {
         let qs = url.strip_prefix("/api/explain?").unwrap_or("");
@@ -479,6 +492,9 @@ mod tests {
         assert!(e_json.get("witness").is_some());
         assert!(e_json.get("summary").is_some());
         assert_eq!(e_json["what_if"]["survives"], serde_json::json!(true));
+
+        let ea_resp = route_request(&session, "/api/explain/all");
+        assert_eq!(ea_resp.status_code(), StatusCode(200));
     }
 
     #[test]
