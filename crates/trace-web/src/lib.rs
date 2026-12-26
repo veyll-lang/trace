@@ -1,8 +1,12 @@
 use anyhow::Result;
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
-use trace_core::{execute_query, prove_tick_key, verify_key_proof, VerificationReport, VylTrace};
+use trace_core::{
+    compute_deltas, diff_timelines, execute_query, prove_tick_key, verify_key_proof, verify_trace,
+    DiffOptions, VerificationReport, VylTrace,
+};
 use trace_engine::TraceSession;
 
 const INDEX_HTML: &str = include_str!("index.html");
@@ -127,8 +131,177 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
             .to_string();
         return json_response(json);
     }
+    if let Some(qs) = url.strip_prefix("/api/diff?") {
+        let mut left_id: Option<u64> = None;
+        let mut right_id: Option<u64> = None;
+        let mut structural_only = false;
+        let mut all_ticks = true;
+        for part in qs.split('&') {
+            if let Some((k, v)) = part.split_once('=') {
+                let val = url_decode(v);
+                match k {
+                    "left" => left_id = val.parse().ok(),
+                    "right" => right_id = val.parse().ok(),
+                    "structural" => structural_only = val == "true" || val == "1",
+                    "all_ticks" => all_ticks = val != "false" && val != "0",
+                    _ => {}
+                }
+            }
+        }
+        let ids: Vec<u64> = session.trace().timelines.iter().map(|t| t.id).collect();
+        let left = left_id.or_else(|| ids.first().copied());
+        let right = right_id.or_else(|| ids.get(1).copied().or(left));
+        if let (Some(l), Some(r)) = (left, right) {
+            let opts = DiffOptions {
+                structural_only,
+                all_ticks,
+                ..DiffOptions::default()
+            };
+            match diff_timelines(session.trace(), l, r, opts) {
+                Ok(report) => {
+                    let json = serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string());
+                    return json_response(json);
+                }
+                Err(e) => {
+                    let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                    return json_response(json);
+                }
+            }
+        }
+        let json = serde_json::json!({ "error": "no timelines available to diff" }).to_string();
+        return json_response(json);
+    }
+    if url == "/api/heatmap" {
+        let heatmap = build_heatmap(session.trace());
+        let json = serde_json::to_string(&heatmap).unwrap_or_else(|_| "{}".to_string());
+        return json_response(json);
+    }
 
     Response::from_string("Not Found").with_status_code(StatusCode(404))
+}
+
+#[derive(Debug, Serialize)]
+pub struct HeatmapCell {
+    pub tick: i64,
+    pub mutations: usize,
+    pub changed_keys: Vec<String>,
+    pub pruned: bool,
+    pub converged: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct HeatmapTimeline {
+    pub id: u64,
+    pub name: String,
+    pub status: String,
+    pub cells: Vec<HeatmapCell>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TraceHeatmap {
+    pub max_mutations: usize,
+    pub timelines: Vec<HeatmapTimeline>,
+}
+
+/// Compute per-timeline, per-tick state mutation counts for the heatmap view.
+pub fn build_heatmap(trace: &VylTrace) -> TraceHeatmap {
+    let mut max_mutations = 0usize;
+    let mut timelines = Vec::with_capacity(trace.timelines.len());
+
+    for tl in &trace.timelines {
+        let mut cells = Vec::with_capacity(tl.ticks.len());
+        let mut prev_state: Option<&BTreeMap<String, trace_core::StateValue>> = None;
+
+        let pruned_tick = trace
+            .pruned
+            .iter()
+            .find(|p| p.timeline_id == tl.id)
+            .map(|p| p.violation_tick);
+        let converged_tick = trace
+            .converged
+            .iter()
+            .find(|c| c.from == tl.id)
+            .map(|c| c.at_tick);
+
+        let status = if pruned_tick.is_some() {
+            "Pruned"
+        } else if converged_tick.is_some() {
+            "Converged"
+        } else {
+            "Active"
+        };
+
+        for rec in &tl.ticks {
+            let changed_keys: Vec<String> = match prev_state {
+                Some(prev) => compute_deltas(prev, &rec.values)
+                    .into_iter()
+                    .map(|d| d.state)
+                    .collect(),
+                None => Vec::new(),
+            };
+            let mutations = changed_keys.len();
+            if mutations > max_mutations {
+                max_mutations = mutations;
+            }
+            let pruned = pruned_tick == Some(rec.tick);
+            let converged = converged_tick == Some(rec.tick);
+            cells.push(HeatmapCell {
+                tick: rec.tick,
+                mutations,
+                changed_keys,
+                pruned,
+                converged,
+            });
+            prev_state = Some(&rec.values);
+        }
+
+        timelines.push(HeatmapTimeline {
+            id: tl.id,
+            name: format!("#{:02}", tl.id),
+            status: status.to_string(),
+            cells,
+        });
+    }
+
+    TraceHeatmap {
+        max_mutations,
+        timelines,
+    }
+}
+
+/// Render a self-contained, zero-CDN offline HTML inspector embedding `trace`,
+/// its verification report, and its mutation heatmap.
+pub fn render_standalone_html(trace: &VylTrace) -> String {
+    let verify = verify_trace(trace);
+    let heatmap = build_heatmap(trace);
+
+    let trace_json = serde_json::to_string(trace)
+        .unwrap_or_else(|_| "{}".to_string())
+        .replace("</", "<\\/");
+    let verify_json = serde_json::to_string(&verify)
+        .unwrap_or_else(|_| "{}".to_string())
+        .replace("</", "<\\/");
+    let heatmap_json = serde_json::to_string(&heatmap)
+        .unwrap_or_else(|_| "{}".to_string())
+        .replace("</", "<\\/");
+
+    let embedded_script = format!(
+        "<script>\nwindow.__EMBEDDED_TRACE__ = {trace_json};\nwindow.__EMBEDDED_VERIFY__ = {verify_json};\nwindow.__EMBEDDED_HEATMAP__ = {heatmap_json};\n</script>\n</head>"
+    );
+
+    let mut html = INDEX_HTML.replace("</head>", &embedded_script);
+    // Inline the brand icon so standalone file:// exports render without an HTTP server.
+    let encoded_svg = TRACE_ICON_SVG
+        .replace('%', "%25")
+        .replace('#', "%23")
+        .replace('<', "%3C")
+        .replace('>', "%3E")
+        .replace('"', "'")
+        .replace('\n', " ")
+        .replace('\r', "");
+    let data_uri = format!("data:image/svg+xml;utf8,{encoded_svg}");
+    html = html.replace("/assets/veyll-trace.svg", &data_uri);
+    html
 }
 
 fn html_response(body: &str) -> Response<std::io::Cursor<Vec<u8>>> {
@@ -203,5 +376,29 @@ mod tests {
         assert_eq!(q_resp.status_code(), StatusCode(200));
         let p_resp = route_request(&session, "/api/proof?timeline=9&tick=0&key=Balance");
         assert_eq!(p_resp.status_code(), StatusCode(200));
+        let d_resp = route_request(&session, "/api/diff?left=1&right=9");
+        assert_eq!(d_resp.status_code(), StatusCode(200));
+        let h_resp = route_request(&session, "/api/heatmap");
+        assert_eq!(h_resp.status_code(), StatusCode(200));
+    }
+
+    #[test]
+    fn test_render_standalone_html_offline_and_deterministic() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("fixtures")
+            .join("ledger.vyltrace");
+        let session = TraceSession::open_file(&fixture).unwrap();
+        let html_a = render_standalone_html(session.trace());
+        let html_b = render_standalone_html(session.trace());
+        assert_eq!(html_a, html_b);
+        assert!(html_a.contains("window.__EMBEDDED_TRACE__"));
+        assert!(html_a.contains("window.__EMBEDDED_VERIFY__"));
+        assert!(html_a.contains("window.__EMBEDDED_HEATMAP__"));
+        assert!(!html_a.contains("/assets/veyll-trace.svg"));
+        let stripped = html_a.replace("http://www.w3.org/2000/svg", "");
+        assert!(!stripped.contains("http://"));
+        assert!(!stripped.contains("https://"));
     }
 }
