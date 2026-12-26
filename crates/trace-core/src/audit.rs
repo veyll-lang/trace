@@ -77,29 +77,20 @@ fn compute_attestation_hash(
     format!("0x{}", hex::encode(hasher.finalize().as_bytes()))
 }
 
-fn compute_receipt_hash(
-    schema_version: &str,
-    trace_blake3: &str,
-    valid: bool,
-    verified_ticks: usize,
-    total_ticks: usize,
-    timeline_final_hashes: &BTreeMap<u64, String>,
-    pruned_count: usize,
-    converged_count: usize,
-) -> String {
+fn compute_receipt_hash(receipt: &AuditReceipt) -> String {
     let mut hasher = blake3::Hasher::new();
     hasher.update(b"VYL_AUDIT_V1:");
-    hasher.update(schema_version.as_bytes());
-    hasher.update(trace_blake3.as_bytes());
-    hasher.update(&[u8::from(valid)]);
-    hasher.update(&(verified_ticks as u64).to_le_bytes());
-    hasher.update(&(total_ticks as u64).to_le_bytes());
-    for (tl_id, final_hash) in timeline_final_hashes {
+    hasher.update(receipt.schema_version.as_bytes());
+    hasher.update(receipt.trace_blake3.as_bytes());
+    hasher.update(&[u8::from(receipt.valid)]);
+    hasher.update(&(receipt.verified_ticks as u64).to_le_bytes());
+    hasher.update(&(receipt.total_ticks as u64).to_le_bytes());
+    for (tl_id, final_hash) in &receipt.timeline_final_hashes {
         hasher.update(&tl_id.to_le_bytes());
         hasher.update(final_hash.as_bytes());
     }
-    hasher.update(&(pruned_count as u64).to_le_bytes());
-    hasher.update(&(converged_count as u64).to_le_bytes());
+    hasher.update(&(receipt.pruned_count as u64).to_le_bytes());
+    hasher.update(&(receipt.converged_count as u64).to_le_bytes());
     format!("0x{}", hex::encode(hasher.finalize().as_bytes()))
 }
 
@@ -332,20 +323,7 @@ pub fn create_audit_receipt(path: &Path) -> Result<AuditReceipt, TraceError> {
         timeline_final_hashes.insert(tl.id, tl.final_hash.clone());
     }
 
-    let pruned_count = trace.pruned.len();
-    let converged_count = trace.converged.len();
-    let receipt_hash = compute_receipt_hash(
-        &trace.schema_version,
-        &trace_blake3,
-        report.valid,
-        report.verified_ticks,
-        report.total_ticks,
-        &timeline_final_hashes,
-        pruned_count,
-        converged_count,
-    );
-
-    Ok(AuditReceipt {
+    let mut receipt = AuditReceipt {
         schema_version: trace.schema_version,
         source_file: trace.source_file,
         trace_blake3,
@@ -353,10 +331,12 @@ pub fn create_audit_receipt(path: &Path) -> Result<AuditReceipt, TraceError> {
         verified_ticks: report.verified_ticks,
         total_ticks: report.total_ticks,
         timeline_final_hashes,
-        pruned_count,
-        converged_count,
-        receipt_hash,
-    })
+        pruned_count: trace.pruned.len(),
+        converged_count: trace.converged.len(),
+        receipt_hash: String::new(),
+    };
+    receipt.receipt_hash = compute_receipt_hash(&receipt);
+    Ok(receipt)
 }
 
 /// Verify an `AuditReceipt`'s internal `receipt_hash` and optionally cross-check against `trace_path`.
@@ -364,16 +344,7 @@ pub fn verify_audit_receipt(
     receipt: &AuditReceipt,
     trace_path: Option<&Path>,
 ) -> Result<bool, TraceError> {
-    let expected = compute_receipt_hash(
-        &receipt.schema_version,
-        &receipt.trace_blake3,
-        receipt.valid,
-        receipt.verified_ticks,
-        receipt.total_ticks,
-        &receipt.timeline_final_hashes,
-        receipt.pruned_count,
-        receipt.converged_count,
-    );
+    let expected = compute_receipt_hash(receipt);
     if expected != receipt.receipt_hash {
         return Ok(false);
     }
