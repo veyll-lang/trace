@@ -5,6 +5,11 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2026-12-26
+
+### Added
+- `trace-core::audit`: Added `AuditReceipt::summary_line()` and `BatchProofReport::summary_line()`, and wired `BatchProofReport::summary_line()` into `veyl-trace verify-proof`.
+
 ## [0.8.1] - 2026-12-26
 
 ### Added

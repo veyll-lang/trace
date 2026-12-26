@@ -42,6 +42,17 @@ pub struct BatchProofReport {
     pub results: Vec<ProofVerificationResult>,
 }
 
+impl BatchProofReport {
+    /// One-line WCAG-accessible summary of the batch proof verification.
+    pub fn summary_line(&self) -> String {
+        if self.valid {
+            format!("● BATCH VERIFIED ({}/{})", self.verified, self.total)
+        } else {
+            format!("✕ BATCH FAILED ({}/{})", self.verified, self.total)
+        }
+    }
+}
+
 /// Tamper-evident audit receipt summarizing `.vyltrace` verification and timeline final hashes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AuditReceipt {
@@ -55,6 +66,23 @@ pub struct AuditReceipt {
     pub pruned_count: usize,
     pub converged_count: usize,
     pub receipt_hash: String,
+}
+
+impl AuditReceipt {
+    /// One-line WCAG-accessible summary of the audit receipt.
+    pub fn summary_line(&self) -> String {
+        if self.valid {
+            format!(
+                "● AUDIT VALID ({}/{} ticks, {})",
+                self.verified_ticks, self.total_ticks, self.receipt_hash
+            )
+        } else {
+            format!(
+                "✕ AUDIT INVALID ({}/{} ticks, {})",
+                self.verified_ticks, self.total_ticks, self.receipt_hash
+            )
+        }
+    }
 }
 
 fn compute_attestation_hash(

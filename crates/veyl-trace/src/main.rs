@@ -765,16 +765,7 @@ fn run() -> Result<ExitCode> {
                         let fname = r.file.as_deref().unwrap_or("<unknown>");
                         println!("{fname}: {}", r.reason);
                     }
-                    println!(
-                        "{} ({}/{} verified)",
-                        if batch.valid {
-                            "● BATCH VERIFIED"
-                        } else {
-                            "✕ BATCH FAILED"
-                        },
-                        batch.verified,
-                        batch.total
-                    );
+                    println!("{}", batch.summary_line());
                 }
                 return Ok(if batch.valid {
                     ExitCode::SUCCESS

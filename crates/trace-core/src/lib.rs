@@ -826,4 +826,32 @@ mod tests {
         let q = execute_query(&trace, "where changed_any").unwrap();
         assert!(q.count > 0);
     }
+
+    #[test]
+    fn test_v082_audit_and_batch_summary_lines() {
+        let path = fixture_path("ledger.vyltrace");
+        let mut receipt = create_audit_receipt(&path).unwrap();
+        assert!(receipt.summary_line().starts_with("● AUDIT VALID"));
+        receipt.valid = false;
+        assert!(receipt.summary_line().starts_with("✕ AUDIT INVALID"));
+
+        let batch_ok = BatchProofReport {
+            directory: "proofs".to_string(),
+            total: 2,
+            verified: 2,
+            failed: 0,
+            valid: true,
+            results: Vec::new(),
+        };
+        assert_eq!(batch_ok.summary_line(), "● BATCH VERIFIED (2/2)");
+        let batch_bad = BatchProofReport {
+            directory: "proofs".to_string(),
+            total: 2,
+            verified: 1,
+            failed: 1,
+            valid: false,
+            results: Vec::new(),
+        };
+        assert_eq!(batch_bad.summary_line(), "✕ BATCH FAILED (1/2)");
+    }
 }
