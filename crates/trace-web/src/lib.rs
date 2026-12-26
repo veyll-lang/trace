@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 use trace_core::{
-    compute_deltas, diff_timelines, execute_query, prove_tick_key, verify_key_proof, verify_trace,
-    DiffOptions, VerificationReport, VylTrace,
+    compute_deltas, diff_timelines, execute_query, explain_violation, parse_what_if_spec,
+    prove_tick_key, verify_key_proof, verify_trace, DiffOptions, VerificationReport, VylTrace,
 };
 use trace_engine::TraceSession;
 
@@ -190,6 +190,58 @@ fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<
         })
         .to_string();
         return json_response(json);
+    }
+    if url == "/api/explain" || url.starts_with("/api/explain?") {
+        let qs = url.strip_prefix("/api/explain?").unwrap_or("");
+        let mut tl_id: Option<u64> = None;
+        let mut tick: Option<i64> = None;
+        let mut predicate: Option<String> = None;
+        let mut what_if_raw: Option<String> = None;
+        let mut constraint: Option<String> = None;
+        for part in qs.split('&') {
+            if let Some((k, v)) = part.split_once('=') {
+                let val = url_decode(v);
+                if val.is_empty() {
+                    continue;
+                }
+                match k {
+                    "timeline" => tl_id = val.parse().ok(),
+                    "tick" => tick = val.parse().ok(),
+                    "predicate" => predicate = Some(val),
+                    "what_if" => what_if_raw = Some(val),
+                    "constraint" => constraint = Some(val),
+                    _ => {}
+                }
+            }
+        }
+        let trace = session.trace();
+        let target_tl = tl_id
+            .or_else(|| trace.pruned.first().map(|p| p.timeline_id))
+            .or_else(|| trace.timelines.first().map(|t| t.id));
+        let Some(tl) = target_tl else {
+            let json = serde_json::json!({ "error": "no timelines in trace" }).to_string();
+            return json_response(json);
+        };
+        let what_if_pair = match what_if_raw {
+            Some(spec) => match parse_what_if_spec(&spec) {
+                Ok(mut_spec) => Some((mut_spec, constraint)),
+                Err(e) => {
+                    let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                    return json_response(json);
+                }
+            },
+            None => None,
+        };
+        match explain_violation(trace, tl, tick, predicate.as_deref(), what_if_pair) {
+            Ok(report) => {
+                let json = serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string());
+                return json_response(json);
+            }
+            Err(e) => {
+                let json = serde_json::json!({ "error": e.to_string() }).to_string();
+                return json_response(json);
+            }
+        }
     }
 
     Response::from_string("Not Found").with_status_code(StatusCode(404))
@@ -414,6 +466,19 @@ mod tests {
         let s_json: serde_json::Value = serde_json::from_str(&s_body).unwrap();
         assert_eq!(s_json["valid"], serde_json::json!(true));
         assert!(s_json["total_ticks"].as_u64().unwrap() > 0);
+
+        let e_resp = route_request(
+            &session,
+            "/api/explain?timeline=8&what_if=Balance%3D1500%400&constraint=Balance%20%3E%3D%200",
+        );
+        assert_eq!(e_resp.status_code(), StatusCode(200));
+        let mut e_body = String::new();
+        std::io::Read::read_to_string(&mut e_resp.into_reader(), &mut e_body).unwrap();
+        let e_json: serde_json::Value = serde_json::from_str(&e_body).unwrap();
+        assert!(e_json.get("slice").is_some());
+        assert!(e_json.get("witness").is_some());
+        assert!(e_json.get("summary").is_some());
+        assert_eq!(e_json["what_if"]["survives"], serde_json::json!(true));
     }
 
     #[test]

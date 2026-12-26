@@ -243,9 +243,10 @@
       <button id="tab-dag" class="active-tab" onclick="switchTab('dag')">[1] DAG Graph</button>
       <button id="tab-heatmap" onclick="switchTab('heatmap')">[2] Mutation Heatmap</button>
       <button id="tab-diff" onclick="switchTab('diff')">[3] Side-by-Side Diff</button>
+      <button id="tab-explain" onclick="switchTab('explain')">[4] Causality &amp; Explain</button>
     </div>
     <div class="mono" style="color:var(--text-secondary)">
-      Keys: ←/→ step tick · ↑/↓ switch timeline · 1/2/3 switch view
+      Keys: ←/→ step tick · ↑/↓ switch timeline · 1/2/3/4 switch view
     </div>
   </div>
 
@@ -296,6 +297,25 @@
             <tr><th>Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
           </thead>
           <tbody id="diffBody"></tbody>
+        </table>
+      </div>
+
+      <div id="view-explain" class="hidden">
+        <div class="toolbar-row">
+          <span class="panel-title" style="margin:0">Constraint Causality &amp; What-If</span>
+          <select id="explainTl"></select>
+          <input id="whatIfInput" placeholder="What-If (e.g. Balance=1500@0)" style="min-width:170px" />
+          <input id="whatIfConstraint" placeholder="Constraint (e.g. Balance >= 0)" style="min-width:170px" />
+          <button onclick="runExplain()">Explain</button>
+        </div>
+        <div id="explainSummary" class="callout">Select a timeline and run Explain to compute its backward temporal slice.</div>
+        <div id="explainDivergence" class="callout hidden"></div>
+        <div id="explainWhatIf" class="callout hidden"></div>
+        <table style="margin-top:10px">
+          <thead>
+            <tr><th>Tick</th><th>Reason</th><th>Branch</th><th>Mutated Keys</th></tr>
+          </thead>
+          <tbody id="explainSliceBody"></tbody>
         </table>
       </div>
 
@@ -370,6 +390,7 @@
       }
 
       populateDiffSelectors();
+      populateExplainSelectors();
       setupDagInteractions();
       restoreFromHash();
       render();
@@ -420,12 +441,13 @@
 
     function switchTab(tab) {
       activeTab = tab;
-      ['dag', 'heatmap', 'diff'].forEach(t => {
+      ['dag', 'heatmap', 'diff', 'explain'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         document.getElementById('tab-' + t).classList.toggle('active-tab', t === tab);
       });
       if (tab === 'heatmap') renderHeatmap();
       if (tab === 'diff') runDiff();
+      if (tab === 'explain') runExplain();
     }
 
     function updateUrlHash() {
@@ -498,6 +520,7 @@
       } else if (e.key === '1') { switchTab('dag'); }
       else if (e.key === '2') { switchTab('heatmap'); }
       else if (e.key === '3') { switchTab('diff'); }
+      else if (e.key === '4') { switchTab('explain'); }
     });
 
     function step(delta) {
@@ -673,6 +696,78 @@
       summary.textContent = firstDiv !== null
         ? `▲ First divergence at t=${firstDiv} between #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')}`
         : `● Timelines #${String(leftId).padStart(2,'0')} and #${String(rightId).padStart(2,'0')} are identical.`;
+    }
+
+    function populateExplainSelectors() {
+      const sel = document.getElementById('explainTl');
+      sel.innerHTML = '';
+      (DATA.trace.pruned || []).forEach((p, idx) => {
+        const opt = new Option(`✕ #${String(p.timeline_id).padStart(2,'0')} (pruned @ t=${p.violation_tick}: ${p.constraint_name})`, p.timeline_id);
+        if (idx === 0) opt.selected = true;
+        sel.add(opt);
+      });
+      DATA.trace.timelines.forEach((tl, idx) => {
+        const opt = new Option(`● #${String(tl.id).padStart(2,'0')} (${tl.ticks.length} ticks)`, tl.id);
+        if ((DATA.trace.pruned || []).length === 0 && idx === 0) opt.selected = true;
+        sel.add(opt);
+      });
+    }
+
+    async function runExplain() {
+      if (!DATA) return;
+      const tlId = Number(document.getElementById('explainTl').value);
+      const whatIf = (document.getElementById('whatIfInput').value || '').trim();
+      const constraint = (document.getElementById('whatIfConstraint').value || '').trim();
+      const summary = document.getElementById('explainSummary');
+      const divBox = document.getElementById('explainDivergence');
+      const wiBox = document.getElementById('explainWhatIf');
+      const tbody = document.getElementById('explainSliceBody');
+      tbody.innerHTML = '';
+      divBox.classList.add('hidden');
+      wiBox.classList.add('hidden');
+
+      if (!window.__EMBEDDED_TRACE__) {
+        try {
+          const params = new URLSearchParams({ timeline: String(tlId) });
+          if (whatIf) params.set('what_if', whatIf);
+          if (constraint) params.set('constraint', constraint);
+          const res = await fetch('/api/explain?' + params.toString());
+          const rep = await res.json();
+          if (rep.error) {
+            summary.className = 'callout pruned';
+            summary.textContent = rep.error;
+            return;
+          }
+          summary.className = rep.witness ? 'callout pruned' : 'callout ok';
+          summary.textContent = `#${String(rep.timeline_id).padStart(2,'0')} @ t=${rep.tick}: ${rep.summary}`;
+          if (rep.divergence && rep.divergence.summary) {
+            divBox.classList.remove('hidden');
+            divBox.textContent = rep.divergence.summary;
+          }
+          if (rep.what_if && rep.what_if.summary) {
+            wiBox.classList.remove('hidden');
+            wiBox.className = rep.what_if.survives ? 'callout ok' : 'callout pruned';
+            wiBox.textContent = rep.what_if.summary;
+          }
+          ((rep.slice && rep.slice.steps) || []).forEach(st => {
+            const tr = document.createElement('tr');
+            const br = st.branch_event ? `${st.branch_event.branch_name} (${st.branch_event.arm_kind})` : '—';
+            const keys = Object.entries(st.changed_keys || {}).map(([k, v]) => `${k}=${formatVal(v)}`).join(', ') || '—';
+            tr.innerHTML = `<td>t=${st.tick}</td><td>${st.reason}</td><td>${br}</td><td>${keys}</td>`;
+            tbody.appendChild(tr);
+          });
+          return;
+        } catch (_) {}
+      }
+
+      const pruned = (DATA.trace.pruned || []).find(p => p.timeline_id === tlId);
+      if (pruned) {
+        summary.className = 'callout pruned';
+        summary.textContent = `✕ PRUNED #${String(tlId).padStart(2,'0')} @ t=${pruned.violation_tick}: ${pruned.constraint_name} (${pruned.violation_value})`;
+      } else {
+        summary.className = 'callout ok';
+        summary.textContent = `● ACTIVE #${String(tlId).padStart(2,'0')} (open via \`veyl-trace serve\` or \`veyl-trace explain\` for live what-if replay).`;
+      }
     }
 
     function renderHeatmap() {
