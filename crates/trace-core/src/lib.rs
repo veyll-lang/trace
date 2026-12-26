@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod breakpoint;
+pub mod ci_report;
 pub mod cursor;
 pub mod diff;
 pub mod error;
@@ -9,17 +10,24 @@ pub mod merkle;
 pub mod model;
 pub mod ndjson;
 pub mod query;
+pub mod watch;
 
 pub use breakpoint::{eval_cmp, parse_breakpoint, Breakpoint, CmpOp};
+pub use ci_report::{
+    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, ReportFormat,
+};
 pub use cursor::{
     compute_deltas, CursorMove, StateDelta, TimelineStatus, TimelineSummary, TraceCursor,
 };
-pub use diff::{diff_traces, TraceDiffReport};
+pub use diff::{
+    diff_timelines, diff_traces, diff_traces_with_options, DiffOptions, DivergingTick,
+    TraceDiffReport,
+};
 pub use error::TraceError;
 pub use export::{export_trace, ExportFormat};
 pub use merkle::{
-    canonical_f64_bits, hash_state_value, verify_trace, IntegrityMismatch, MerkleProof, MerkleTree,
-    MismatchKind, VerificationReport,
+    canonical_f64_bits, hash_state_value, prove_tick_key, verify_trace, verify_trace_strict,
+    IntegrityMismatch, MerkleProof, MerkleTree, MismatchKind, VerificationReport,
 };
 pub use model::{
     hash_str_matches, StateHash, StateValue, TraceBranchEvent, TraceConverged, TracePruned,
@@ -27,6 +35,7 @@ pub use model::{
 };
 pub use ndjson::{NdjsonIngestor, TraceStreamEvent};
 pub use query::{execute_query, QueryHit, QueryResult};
+pub use watch::{eval_watch_display, eval_watch_expr, resolve_value_path};
 
 #[cfg(test)]
 mod tests {
@@ -180,5 +189,235 @@ mod tests {
         assert!(report.legacy_upgrade_hint.is_some());
         assert!(trace.migrate_to_v1());
         assert_eq!(trace.schema_version, VYLTRACE_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn test_v020_watch_expressions_and_nested_paths() {
+        let mut meta = BTreeMap::new();
+        meta.insert(
+            "tag".to_string(),
+            StateValue::String("escrow-v2".to_string()),
+        );
+        let mut fields = BTreeMap::new();
+        fields.insert("Balance".to_string(), StateValue::Int(450));
+        fields.insert("Meta".to_string(), StateValue::Map(meta));
+
+        let mut vals0 = BTreeMap::new();
+        vals0.insert(
+            "Account".to_string(),
+            StateValue::Struct {
+                name: "Account".to_string(),
+                fields: fields.clone(),
+            },
+        );
+        vals0.insert(
+            "Queue".to_string(),
+            StateValue::List(vec![StateValue::Int(10), StateValue::Int(25)]),
+        );
+
+        let mut fields1 = fields;
+        fields1.insert("Balance".to_string(), StateValue::Int(300));
+        let mut vals1 = BTreeMap::new();
+        vals1.insert(
+            "Account".to_string(),
+            StateValue::Struct {
+                name: "Account".to_string(),
+                fields: fields1,
+            },
+        );
+        vals1.insert(
+            "Queue".to_string(),
+            StateValue::List(vec![StateValue::Int(25), StateValue::Int(40)]),
+        );
+
+        let tl = TraceTimeline {
+            id: 1,
+            max_tick: 1,
+            final_hash: "0x00".to_string(),
+            ticks: vec![
+                TraceTick {
+                    tick: 0,
+                    root_hash: "0xaa".to_string(),
+                    values: vals0,
+                    branch_event: None,
+                },
+                TraceTick {
+                    tick: 1,
+                    root_hash: "0xbb".to_string(),
+                    values: vals1,
+                    branch_event: None,
+                },
+            ],
+        };
+
+        assert_eq!(
+            eval_watch_expr(&tl, 1, "Account.Balance").unwrap(),
+            StateValue::Int(300)
+        );
+        assert_eq!(
+            eval_watch_expr(&tl, 1, "Account.Meta[\"tag\"]").unwrap(),
+            StateValue::String("escrow-v2".to_string())
+        );
+        assert_eq!(
+            eval_watch_expr(&tl, 1, "Queue[0] + Queue[1]").unwrap(),
+            StateValue::Int(65)
+        );
+        assert_eq!(
+            eval_watch_expr(&tl, 1, "Account.Balance(t) - Account.Balance(t - 1)").unwrap(),
+            StateValue::Int(-150)
+        );
+        assert_eq!(
+            eval_watch_expr(&tl, 1, "delta(Account.Balance)").unwrap(),
+            StateValue::Int(-150)
+        );
+    }
+
+    #[test]
+    fn test_v020_composable_queries() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+
+        let q_and = execute_query(&trace, "where Balance < 1000 AND between t=1..3").unwrap();
+        assert!(q_and.count > 0);
+        assert!(q_and.hits.iter().all(|h| h.tick >= 1 && h.tick <= 3));
+
+        let q_or = execute_query(
+            &trace,
+            "where (Balance == 1400 OR Balance == 200) AND NOT changed(NonExistent)",
+        )
+        .unwrap();
+        assert!(q_or.count > 0);
+
+        let q_changed = execute_query(&trace, "where changed(Balance) select Balance").unwrap();
+        assert!(q_changed.count > 0);
+        assert!(q_changed.hits.iter().all(|h| h.values.len() == 1));
+
+        let q_regex = execute_query(&trace, "where Balance =~ /^1[04]00$/").unwrap();
+        assert!(q_regex.count > 0);
+    }
+
+    #[test]
+    fn test_v020_cross_timeline_diff_and_ci_reports() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl_ids: Vec<u64> = trace.timelines.iter().map(|t| t.id).collect();
+        assert!(tl_ids.len() >= 2);
+
+        let diff = diff_timelines(
+            &trace,
+            tl_ids[0],
+            tl_ids[2],
+            DiffOptions {
+                structural_only: true,
+                ignore_metadata: true,
+                all_ticks: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(!diff.identical);
+        assert!(!diff.diverging_ticks.is_empty());
+
+        let report = verify_trace(&trace);
+        let sarif = verification_to_sarif("fixtures/ledger.vyltrace", &report);
+        assert_eq!(sarif["version"], "2.1.0");
+        assert_eq!(sarif["runs"][0]["tool"]["driver"]["name"], "veyl-trace");
+
+        let junit = verification_to_junit("fixtures/ledger.vyltrace", &report);
+        assert!(junit.contains("<testsuite name=\"veyl-trace.verify\""));
+        assert!(junit.contains("failures=\"0\""));
+
+        let q = execute_query(&trace, "pruned where constraint == NonNeg").unwrap();
+        let q_sarif = query_to_sarif("fixtures/ledger.vyltrace", &q);
+        assert!(!q_sarif["runs"][0]["results"].as_array().unwrap().is_empty());
+        let q_junit = query_to_junit("fixtures/ledger.vyltrace", &q);
+        assert!(q_junit.contains("<testsuite name=\"veyl-trace.query\""));
+    }
+
+    #[test]
+    fn test_patch_batches_watch_query_cursor_strict_proof_and_adversarial() {
+        for name in [
+            "ledger.vyltrace",
+            "consensus.vyltrace",
+            "pendulum.vyltrace",
+            "escrow.vyltrace",
+            "vault.vyltrace",
+        ] {
+            let trace = VylTrace::from_file(&fixture_path(name)).unwrap();
+            assert!(verify_trace_strict(&trace).valid);
+        }
+
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[2];
+        assert_eq!(
+            eval_watch_expr(tl, 3, "abs(Balance(t) - Balance(t - 1))").unwrap(),
+            StateValue::Int(1200)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 3, "min(Balance, 500)").unwrap(),
+            StateValue::Int(200)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 3, "max(Balance, 500)").unwrap(),
+            StateValue::Int(500)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 3, "delta(Balance, 2)").unwrap(),
+            StateValue::Int(-800)
+        );
+
+        let mut enum_map = BTreeMap::new();
+        enum_map.insert(
+            "Status".to_string(),
+            StateValue::Enum {
+                enum_name: "State".to_string(),
+                variant: "Locked".to_string(),
+                payload: vec![StateValue::Int(42)],
+            },
+        );
+        assert_eq!(
+            resolve_value_path(&enum_map, "Status.variant"),
+            Some(StateValue::String("Locked".to_string()))
+        );
+        assert_eq!(
+            resolve_value_path(&enum_map, "Status[0]"),
+            Some(StateValue::Int(42))
+        );
+
+        let q_in = execute_query(
+            &trace,
+            "where Balance in [200, 1400] order by tick desc limit 2",
+        )
+        .unwrap();
+        assert_eq!(q_in.count, 2);
+        assert!(q_in.hits[0].tick >= q_in.hits[1].tick);
+
+        let q_str = execute_query(&trace, "where Balance starts_with \"14\"").unwrap();
+        assert!(q_str.count > 0);
+
+        let mut cursor = TraceCursor::new(trace.clone()).unwrap();
+        let mv_next = cursor.goto_next_change("Balance").unwrap();
+        assert!(mv_next.to_tick > 0);
+        assert!(cursor.goto_prev_change("Balance").is_none() || cursor.current_tick() >= 0);
+
+        let proof = prove_tick_key(&trace, tl.id, 0, "Balance").unwrap();
+        let root = MerkleTree::from_values(&tl.ticks[0].values).root_hash();
+        assert!(proof.verify(root, "Balance", &tl.ticks[0].values["Balance"]));
+
+        let md = export_trace(&trace, ExportFormat::Markdown);
+        assert!(md.contains("# Veyll Trace Summary"));
+
+        // Adversarial no-panic checks
+        for bad in [
+            "",
+            "(((",
+            "where ",
+            "where ???",
+            "where Balance =~ /[unclosed/",
+        ] {
+            let _ = parse_breakpoint(bad);
+            let _ = eval_watch_expr(tl, 0, bad);
+            let _ = execute_query(&trace, bad);
+        }
+        let mut ing = NdjsonIngestor::new();
+        assert!(ing.feed_line("{not valid json").is_err());
     }
 }

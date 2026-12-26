@@ -1,6 +1,7 @@
 //! BLAKE3 Merkle State Tree and `.vyltrace` integrity verifier.
 //! Matches `veyl-runtime::merkle` and `veyl-runtime::hash` bit-for-bit.
 
+use crate::error::TraceError;
 use crate::model::{
     StateHash, StateValue, VylTrace, CANONICAL_FLOAT_MODE, VYLTRACE_SCHEMA_VERSION,
 };
@@ -412,11 +413,47 @@ pub struct VerificationReport {
 
 /// Recompute every tick's BLAKE3 Merkle root and verify `final_hash` and metadata.
 pub fn verify_trace(trace: &VylTrace) -> VerificationReport {
+    verify_trace_inner(trace, false)
+}
+
+/// Strict verification that rejects legacy `0.3` / `0.3.0` schemas.
+pub fn verify_trace_strict(trace: &VylTrace) -> VerificationReport {
+    verify_trace_inner(trace, true)
+}
+
+/// Generate a `MerkleProof` inclusion proof for `key` at `(timeline_id, tick)`.
+pub fn prove_tick_key(
+    trace: &VylTrace,
+    timeline_id: u64,
+    tick: i64,
+    key: &str,
+) -> Result<MerkleProof, TraceError> {
+    let tl = trace
+        .timelines
+        .iter()
+        .find(|t| t.id == timeline_id)
+        .ok_or(TraceError::TimelineNotFound(timeline_id))?;
+    let tk = tl
+        .ticks
+        .iter()
+        .find(|t| t.tick == tick)
+        .ok_or(TraceError::TickNotFound { timeline_id, tick })?;
+    let tree = MerkleTree::from_values(&tk.values);
+    tree.prove(key).ok_or_else(|| {
+        TraceError::InvalidQuery(key.to_string(), "state key not found at tick".to_string())
+    })
+}
+
+fn verify_trace_inner(trace: &VylTrace, strict: bool) -> VerificationReport {
     let mut mismatches = Vec::new();
     let mut verified_ticks = 0usize;
     let mut total_ticks = 0usize;
 
-    let schema_ok = trace.validate_schema().is_ok();
+    let schema_ok = if strict {
+        trace.schema_version == VYLTRACE_SCHEMA_VERSION
+    } else {
+        trace.validate_schema().is_ok()
+    };
     if !schema_ok {
         mismatches.push(IntegrityMismatch {
             timeline_id: 0,

@@ -11,6 +11,7 @@ pub enum ExportFormat {
     Mermaid,
     Ndjson,
     Csv,
+    Markdown,
 }
 
 /// Export a `VylTrace` deterministically in the requested format.
@@ -20,6 +21,7 @@ pub fn export_trace(trace: &VylTrace, format: ExportFormat) -> String {
         ExportFormat::Mermaid => export_mermaid(trace),
         ExportFormat::Ndjson => export_ndjson(trace),
         ExportFormat::Csv => export_csv(trace),
+        ExportFormat::Markdown => export_markdown(trace),
     }
 }
 
@@ -227,4 +229,55 @@ fn short_hash(hash: &str) -> String {
     } else {
         hash.to_string()
     }
+}
+
+fn export_markdown(trace: &VylTrace) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "# Veyll Trace Summary — `{}`\n", trace.source_file);
+    let _ = writeln!(
+        out,
+        "- **Schema:** `{}` (`{}`)\n- **Timelines:** {} surviving, {} pruned, {} converged\n",
+        trace.schema_version,
+        trace.canonical_float_mode,
+        trace.timelines.len(),
+        trace.pruned.len(),
+        trace.converged.len()
+    );
+    out.push_str("| Timeline | Tick | Status | State Hash | Values |\n| :--- | :---: | :--- | :--- | :--- |\n");
+    for tl in &trace.timelines {
+        for tk in &tl.ticks {
+            let vals = tk
+                .values
+                .iter()
+                .map(|(k, v)| format!("`{k}={v}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(
+                out,
+                "| `#{:02}` | `{}` | ● Active | `{}` | {} |",
+                tl.id,
+                tk.tick,
+                short_hash(&tk.root_hash),
+                vals
+            );
+        }
+    }
+    for p in &trace.pruned {
+        let _ = writeln!(
+            out,
+            "| `#{:02}` | `{}` | ✕ Pruned (`{}`) | `—` | `{}` |",
+            p.timeline_id, p.violation_tick, p.constraint_name, p.violation_value
+        );
+    }
+    for c in &trace.converged {
+        let _ = writeln!(
+            out,
+            "| `#{:02}` | `{}` | ▲ Converged → `#{:02}` | `{}` | — |",
+            c.from,
+            c.at_tick,
+            c.into,
+            short_hash(&c.state_hash)
+        );
+    }
+    out
 }
