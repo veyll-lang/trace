@@ -60,6 +60,9 @@ veyl-trace serve --port 7410 --open fixtures/ledger.vyltrace
 veyl-trace export --format mermaid fixtures/ledger.vyltrace
 veyl-trace export --format html -o report.html fixtures/ledger.vyltrace
 
+# Explain a pruned timeline with backward slicing, witnesses, and counterfactual what-if
+veyl-trace explain --timeline 8 --what-if Balance=1500@0 --constraint "Balance >= 0" --format markdown fixtures/ledger.vyltrace
+
 # Build O(log T) binary checkpoint index and compress to .vyltrace.zst
 veyl-trace index fixtures/ledger.vyltrace
 veyl-trace inspect --indexed --timeline 9 --tick 1 fixtures/ledger.vyltrace

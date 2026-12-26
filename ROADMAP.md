@@ -19,8 +19,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.4.0** | Completed | Full DAP parity (`dataBreakpoints`, `exceptionInfo`, `.vyl` source-span mapping, logpoints) & VS Code / Neovim / Prism integration |
 | **0.5.0** | Completed | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
 | **0.6.0** | Completed | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
-| **0.7.0** | Next | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
-| **0.8.0** | Planned | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
+| **0.7.0** | Completed | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
+| **0.8.0** | Next | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
 | **0.9.0** | Planned | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
 | **1.0.0** | Planned | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
 
@@ -84,13 +84,13 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Keyboard Scrubbing & Reduced-Motion Toggle:** `←`/`→` tick stepping, `↑`/`↓` branch switching, and a quick toggle honouring `prefers-reduced-motion`
 - [x] **Side-by-Side Diff View & Offline HTML Export:** Visual diff mode in `veyl-trace serve` plus `veyl-trace export --format html` producing a self-contained zero-CDN report
 
-### 0.7.0 — Constraint Causality, Temporal Slicing & Counterexample Diagnostics
+### 0.7.0 — Constraint Causality, Temporal Slicing & Counterexample Diagnostics (Completed)
 
-- [ ] **Backward Temporal Slicing:** Given a pruned tick `(timeline_id, t)` or failed predicate, compute the minimal set of prior ticks and state transitions that contributed to the violation
-- [ ] **Minimal Divergence Analysis:** Automated explanation of the exact branch decision (`~>`) where a pruned timeline diverged from the nearest surviving (`●`) timeline
-- [ ] **What-If / Counterfactual Re-evaluation:** Mutate a single input or parameter at tick $t_k$ and re-run the local constraint slice to test whether a pruned branch survives
-- [ ] **Exportable Violation Report:** `veyl-trace explain <file.vyltrace> --timeline <id> --tick <t>` outputting a concise Markdown/JSON root-cause summary suitable for CI comments
-- [ ] **SMT Counterexample Witness Integration:** Surface solver counterexample witnesses and parameter bounds alongside concrete tick snapshots
+- [x] **Backward Temporal Slicing:** Given a pruned tick `(timeline_id, t)` or failed predicate, compute the minimal set of prior ticks and state transitions that contributed to the violation
+- [x] **Minimal Divergence Analysis:** Automated explanation of the exact branch decision (`~>`) where a pruned timeline diverged from the nearest surviving (`●`) timeline
+- [x] **What-If / Counterfactual Re-evaluation:** Mutate a single input or parameter at tick $t_k$ and re-run the local constraint slice to test whether a pruned branch survives
+- [x] **Exportable Violation Report:** `veyl-trace explain <file.vyltrace> --timeline <id> --tick <t>` outputting a concise Markdown/JSON root-cause summary suitable for CI comments
+- [x] **SMT Counterexample Witness Integration:** Surface solver counterexample witnesses and parameter bounds alongside concrete tick snapshots
 
 ### 0.8.0 — Cryptographic Proofs, Fuzzing & Performance Benchmarks
 

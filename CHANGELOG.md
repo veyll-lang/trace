@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-26
+
+### Added
+- `trace-core::causality`: Added `backward_temporal_slice`, `minimal_divergence_analysis`, `extract_counterexample_witness` (with surviving parameter bounds), `evaluate_what_if` / `parse_what_if_spec`, and `explain_violation` / `ViolationReport::to_markdown`.
+- `veyl-trace`: Added `veyl-trace explain` subcommand with `--timeline`, `--tick`, `--predicate`, `--what-if <KEY=VAL@TICK>`, `--constraint`, and `--format text|markdown|json`.
+- `trace-web`: Added `GET /api/explain` endpoint and `[4] Causality & Explain` interactive tab in the offline web inspector.
+
 ## [0.6.4] - 2026-12-26
 
 ### Added
