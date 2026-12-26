@@ -6,10 +6,10 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use trace_core::{
-    diff_timelines, diff_traces_with_options, execute_query, export_trace, format_unified_diff,
-    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, verify_trace,
-    verify_trace_strict, DiffOptions, ExportFormat, IndexedTraceReader, ReportFormat, TraceIndex,
-    VylTrace,
+    diff_timelines, diff_traces_with_options, execute_query, explain_violation, export_trace,
+    format_unified_diff, parse_what_if_spec, query_to_junit, query_to_sarif, verification_to_junit,
+    verification_to_sarif, verify_trace, verify_trace_strict, DiffOptions, ExportFormat,
+    IndexedTraceReader, ReportFormat, TraceIndex, VylTrace,
 };
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
@@ -166,6 +166,33 @@ enum Commands {
         out: Option<PathBuf>,
         file: PathBuf,
     },
+    /// Explain a pruned/failing tick via backward temporal slicing, divergence, and what-if re-evaluation.
+    Explain {
+        #[arg(long)]
+        timeline: Option<u64>,
+        #[arg(long)]
+        tick: Option<i64>,
+        #[arg(long)]
+        predicate: Option<String>,
+        /// Counterfactual mutation `<KEY>=<VALUE>@<TICK>` (e.g. `Balance=1500@0`).
+        #[arg(long)]
+        what_if: Option<String>,
+        /// Constraint expression to evaluate for `--what-if` (e.g. `Balance >= 0`).
+        #[arg(long)]
+        constraint: Option<String>,
+        #[arg(long, value_enum, default_value_t = CliExplainFormat::Text)]
+        format: CliExplainFormat,
+        #[arg(long)]
+        json: bool,
+        file: PathBuf,
+    },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliExplainFormat {
+    Text,
+    Markdown,
+    Json,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -592,6 +619,70 @@ fn run() -> Result<ExitCode> {
                 file.display(),
                 out_path.display()
             );
+            Ok(ExitCode::SUCCESS)
+        }
+        Commands::Explain {
+            timeline,
+            tick,
+            predicate,
+            what_if,
+            constraint,
+            format,
+            json,
+            file,
+        } => {
+            let trace = VylTrace::from_file(&file)?;
+            let timeline_id = timeline
+                .or_else(|| trace.pruned.first().map(|p| p.timeline_id))
+                .or_else(|| trace.timelines.first().map(|t| t.id))
+                .context("No timelines found in trace")?;
+            let what_if_pair = match what_if {
+                Some(spec) => Some((parse_what_if_spec(&spec)?, constraint)),
+                None => None,
+            };
+            let report = explain_violation(
+                &trace,
+                timeline_id,
+                tick,
+                predicate.as_deref(),
+                what_if_pair,
+            )?;
+            let fmt = if json { CliExplainFormat::Json } else { format };
+            match fmt {
+                CliExplainFormat::Json => {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+                CliExplainFormat::Markdown => {
+                    print!("{}", report.to_markdown());
+                }
+                CliExplainFormat::Text => {
+                    println!(
+                        "Timeline #{:02} @ t={}: {}",
+                        report.timeline_id, report.tick, report.summary
+                    );
+                    println!("  {}", report.divergence.summary);
+                    if let Some(w) = &report.witness {
+                        println!("  witness: {} = {}", w.constraint_name, w.raw_violation);
+                    }
+                    println!(
+                        "  slice ({}/{} ticks):",
+                        report.slice.steps.len(),
+                        report.slice.total_ticks_examined
+                    );
+                    for s in &report.slice.steps {
+                        let keys = s
+                            .changed_keys
+                            .iter()
+                            .map(|(k, v)| format!("{k}={v}"))
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        println!("    t={} | {} | {}", s.tick, s.reason, keys);
+                    }
+                    if let Some(wi) = &report.what_if {
+                        println!("  what-if: {}", wi.summary);
+                    }
+                }
+            }
             Ok(ExitCode::SUCCESS)
         }
     }

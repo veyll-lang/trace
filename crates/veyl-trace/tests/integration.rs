@@ -477,3 +477,37 @@ fn test_cli_v064_decimal_ledger_and_patch_features() {
     assert!(html_a.status.success());
     assert_eq!(html_a.stdout, html_b.stdout);
 }
+
+#[test]
+fn test_cli_v070_explain_slice_witness_and_what_if() {
+    let json_out = Command::new(bin_path())
+        .args([
+            "explain",
+            "--timeline",
+            "8",
+            "--what-if",
+            "Balance=1500@0",
+            "--constraint",
+            "Balance >= 0",
+            "--json",
+        ])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(json_out.status.success());
+    let ev: Value = serde_json::from_slice(&json_out.stdout).unwrap();
+    assert_eq!(ev["timeline_id"], json!(8));
+    assert_eq!(ev["witness"]["constraint_name"], json!("NonNeg"));
+    assert_eq!(ev["what_if"]["survives"], json!(true));
+    assert!(!ev["slice"]["steps"].as_array().unwrap().is_empty());
+
+    let md_out = Command::new(bin_path())
+        .args(["explain", "--format", "markdown"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(md_out.status.success());
+    let md_str = String::from_utf8(md_out.stdout).unwrap();
+    assert!(md_str.contains("Counterexample Witness"));
+    assert!(md_str.contains("Backward Temporal Slice"));
+}
