@@ -5,6 +5,13 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- `trace-dap::source_map`: `VylSourceIndex` mapping `state`, `constraint`/`invariant`, and `branch`/`~>` declarations in `.vyl` files to exact `(line, column)` stack frame spans.
+- `trace-dap::server`: Full DAP request parity (`attach`, `restart`, `pause`, `dataBreakpointInfo`, `setDataBreakpoints`, `completions`, logpoints with `{expr}` watch interpolation, `hitCondition` breakpoints, and `supportsStepBack` reverse-stepping conformance).
+- `editors/`: Added launch/attach presets and capability manifests for VS Code, Neovim (`nvim-dap`), and `veyll-lang/prism`.
+
 ## [0.3.4] - 2026-12-26
 
 ### Added
