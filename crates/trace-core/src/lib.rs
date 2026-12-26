@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod breakpoint;
+pub mod causality;
 pub mod ci_report;
 pub mod cursor;
 pub mod diff;
@@ -14,6 +15,12 @@ pub mod query;
 pub mod watch;
 
 pub use breakpoint::{eval_cmp, parse_breakpoint, parse_labeled_breakpoint, Breakpoint, CmpOp};
+pub use causality::{
+    backward_temporal_slice, evaluate_what_if, explain_violation, extract_counterexample_witness,
+    minimal_divergence_analysis, parse_what_if_spec, CounterexampleWitness, DivergenceExplanation,
+    ParameterBounds, SliceStep, TemporalSlice, ViolationReport, WhatIfMutation, WhatIfResult,
+    WhatIfTick,
+};
 pub use ci_report::{
     query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, ReportFormat,
 };
@@ -678,5 +685,39 @@ mod tests {
         let right_id = trace.timelines[1].id;
         let diff_tls = diff_timelines(&trace, left_id, right_id, DiffOptions::default()).unwrap();
         assert!(diff_tls.summary_line().starts_with("▲ DIVERGED"));
+    }
+
+    #[test]
+    fn test_v070_causality_slice_divergence_witness_and_what_if() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let mutation = parse_what_if_spec("Balance=1500@0").unwrap();
+        let report = explain_violation(
+            &trace,
+            8,
+            None,
+            None,
+            Some((mutation, Some("Balance >= 0".to_string()))),
+        )
+        .unwrap();
+
+        assert!(report.summary.starts_with("✕ PRUNED"));
+        let witness = report.witness.as_ref().unwrap();
+        assert_eq!(witness.constraint_name, "NonNeg");
+        assert_eq!(witness.violation_tick, 3);
+        assert!(!witness.parameter_bounds.is_empty());
+        assert!(!report.slice.steps.is_empty());
+        assert!(report.divergence.summary.contains("diverged"));
+
+        let wi = report.what_if.as_ref().unwrap();
+        assert!(!wi.original_satisfied);
+        assert!(wi.counterfactual_satisfied);
+        assert!(wi.survives);
+        assert!(wi.summary.starts_with("● SURVIVES"));
+
+        let md_a = report.to_markdown();
+        let md_b = report.to_markdown();
+        assert_eq!(md_a, md_b);
+        assert!(md_a.contains("Counterexample Witness"));
+        assert!(md_a.contains("What-If Counterfactual Re-evaluation"));
     }
 }
