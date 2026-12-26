@@ -2,9 +2,11 @@
 
 pub mod protocol;
 pub mod server;
+pub mod source_map;
 pub mod transport;
 
 pub use server::DapServer;
+pub use source_map::{SourceSpan, VylSourceIndex};
 pub use transport::{read_dap_message, write_dap_message};
 
 #[cfg(test)]
