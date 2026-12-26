@@ -19,7 +19,7 @@ jobs:
     name: Preflight & Workspace Graph
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo metadata --locked --no-deps > /dev/null
 
@@ -29,7 +29,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
@@ -40,7 +40,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -52,7 +52,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify #![forbid(unsafe_code)] in core and dap
         shell: bash
         run: |
@@ -83,7 +83,7 @@ jobs:
         # macos-latest deferred until v2.0.0
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --lib
@@ -99,7 +99,7 @@ jobs:
         # macos-latest deferred until v2.0.0
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p veyl-trace --test integration
@@ -110,7 +110,7 @@ jobs:
     needs: [unit-tests, clippy]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --bin veyl-trace
@@ -131,7 +131,7 @@ jobs:
     needs: [unit-tests, clippy]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --bin veyl-trace --bin veyl-trace-dap
@@ -147,7 +147,7 @@ jobs:
     needs: [integration-tests, fixtures-and-compression, dap-and-exporters]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --bin veyl-trace
@@ -174,7 +174,7 @@ jobs:
     needs: [unit-tests, clippy]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo bench --no-run -p trace-core
@@ -189,7 +189,7 @@ jobs:
         # macos-latest deferred until v2.0.0
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --bin veyl-trace
@@ -198,7 +198,7 @@ jobs:
           mkdir -p audit-out
           ./target/release/veyl-trace audit -o "audit-out/ledger-${{ matrix.os }}.json" fixtures/ledger.vyltrace
           ./target/release/veyl-trace audit -o "audit-out/dc-${{ matrix.os }}.json" fixtures/distributed_commit.vyltrace
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: audit-${{ matrix.os }}
           path: audit-out/
@@ -208,7 +208,7 @@ jobs:
     needs: [cross-platform-determinism]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: all-audits
       - shell: bash

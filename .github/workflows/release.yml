@@ -32,7 +32,7 @@ jobs:
       release_tag: ${{ steps.meta.outputs.release_tag }}
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Resolve release tag & verify Cargo.toml / CHANGELOG.md
         id: meta
         shell: bash
@@ -68,7 +68,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -95,7 +95,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p veyl-trace --test conformance --locked
@@ -113,7 +113,7 @@ jobs:
           - x86_64-unknown-linux-gnu
           - aarch64-unknown-linux-gnu
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -145,7 +145,7 @@ jobs:
             "$DIR/veyl-trace" manpage -o "$DIR/veyl-trace.1"
           fi
           tar -C dist -czf "veyl-trace-${TAG}-${{ matrix.target }}.tar.gz" "veyl-trace-${TAG}-${{ matrix.target }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: archive-linux-${{ matrix.target }}
           path: veyl-trace-*.tar.gz
@@ -155,7 +155,7 @@ jobs:
     needs: [preflight]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
@@ -174,7 +174,7 @@ jobs:
           Copy-Item "docs/CONTRACTS_V1.md", "docs/SECURITY_AUDIT.md", "docs/WCAG_AUDIT.md" "$dir/docs/"
           & "$dir/veyl-trace.exe" completions powershell | Out-File -Encoding utf8 "$dir/completions/veyl-trace.ps1"
           Compress-Archive -Path $dir -DestinationPath "veyl-trace-$tag-x86_64-pc-windows-msvc.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: archive-windows-x86_64-pc-windows-msvc
           path: veyl-trace-*.zip
@@ -184,7 +184,7 @@ jobs:
     needs: [preflight]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked --bin veyl-trace
@@ -216,7 +216,7 @@ jobs:
             ./target/release/veyl-trace completions "$sh" > "meta/completions/veyl-trace.$sh"
           done
           ./target/release/veyl-trace manpage -o meta/veyl-trace.1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-metadata-pack
           path: meta/
@@ -227,8 +227,8 @@ jobs:
     needs: [preflight, build-linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: archive-linux-x86_64-unknown-linux-gnu
           path: dist
@@ -245,7 +245,7 @@ jobs:
           mkdir -p audit-out
           "$BIN" audit -o audit-out/ledger-linux.json fixtures/ledger.vyltrace
           "$BIN" audit -o audit-out/dc-linux.json fixtures/distributed_commit.vyltrace
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-audit-linux
           path: audit-out/
@@ -255,8 +255,8 @@ jobs:
     needs: [preflight, build-windows]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: archive-windows-x86_64-pc-windows-msvc
           path: dist
@@ -272,7 +272,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path audit-out | Out-Null
           & $bin audit -o audit-out/ledger-windows.json fixtures/ledger.vyltrace
           & $bin audit -o audit-out/dc-windows.json fixtures/distributed_commit.vyltrace
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-audit-windows
           path: audit-out/
@@ -289,20 +289,20 @@ jobs:
       - sbom-and-metadata
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: archive-*
           path: raw-archives
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-metadata-pack
           path: raw-meta
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-audit-linux
           path: audit-linux
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-audit-windows
           path: audit-windows
@@ -324,7 +324,7 @@ jobs:
             sha256sum * > SHA256SUMS
             cosign sign-blob --yes --output-signature SHA256SUMS.sig --output-certificate SHA256SUMS.pem SHA256SUMS
           )
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: signed-release-bundle
           path: bundle/*
@@ -336,8 +336,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: signed-release-bundle
           path: release-assets
