@@ -228,22 +228,22 @@
       <img src="/assets/veyll-trace.svg" width="24" height="24" alt="Veyll Trace" />
       <span>VEYLL TRACE</span>
       <span id="sourceLabel" class="badge">loading...</span>
-      <span id="merkleBadge" class="badge">...</span>
+      <span id="merkleBadge" class="badge" aria-live="polite">...</span>
     </div>
     <div class="controls">
-      <input id="queryInput" placeholder="Query (e.g. where Balance < 1000)" />
+      <input id="queryInput" aria-label="Temporal query expression" placeholder="Query (e.g. where Balance < 1000)" />
       <button onclick="runQuery()">Query</button>
-      <button id="motionBtn" onclick="toggleMotion()">Motion</button>
-      <button onclick="toggleTheme()">Theme</button>
+      <button id="motionBtn" aria-label="Toggle reduced motion" onclick="toggleMotion()">Motion</button>
+      <button aria-label="Toggle dark or light theme" onclick="toggleTheme()">Theme</button>
     </div>
   </header>
 
   <div class="subbar">
-    <div class="tabs">
-      <button id="tab-dag" class="active-tab" onclick="switchTab('dag')">[1] DAG Graph</button>
-      <button id="tab-heatmap" onclick="switchTab('heatmap')">[2] Mutation Heatmap</button>
-      <button id="tab-diff" onclick="switchTab('diff')">[3] Side-by-Side Diff</button>
-      <button id="tab-explain" onclick="switchTab('explain')">[4] Causality &amp; Explain</button>
+    <div class="tabs" role="tablist" aria-label="Inspector Views">
+      <button id="tab-dag" role="tab" aria-selected="true" class="active-tab" onclick="switchTab('dag')">[1] DAG Graph</button>
+      <button id="tab-heatmap" role="tab" aria-selected="false" onclick="switchTab('heatmap')">[2] Mutation Heatmap</button>
+      <button id="tab-diff" role="tab" aria-selected="false" onclick="switchTab('diff')">[3] Side-by-Side Diff</button>
+      <button id="tab-explain" role="tab" aria-selected="false" onclick="switchTab('explain')">[4] Causality &amp; Explain</button>
     </div>
     <div class="mono" style="color:var(--text-secondary)">
       Keys: ←/→ step tick · ↑/↓ switch timeline · 1/2/3/4 switch view
@@ -253,27 +253,27 @@
   <main>
     <section class="panel">
       <div class="scrubber-bar">
-        <button onclick="step(-1)">← Step Back</button>
-        <input id="tickSlider" type="range" min="0" max="0" value="0" oninput="onSlide(this.value)" />
-        <button onclick="step(1)">Step Forward →</button>
-        <span id="cursorLabel" class="mono"></span>
+        <button aria-label="Step back one tick" onclick="step(-1)">← Step Back</button>
+        <input id="tickSlider" aria-label="Timeline tick scrubber" type="range" min="0" max="0" value="0" oninput="onSlide(this.value)" />
+        <button aria-label="Step forward one tick" onclick="step(1)">Step Forward →</button>
+        <span id="cursorLabel" class="mono" aria-live="polite"></span>
       </div>
 
       <div id="view-dag">
         <div class="toolbar-row">
           <span class="panel-title" style="margin:0">Timeline Bifurcation DAG (1:2 Slope)</span>
-          <button onclick="zoomDag(1.2)">+</button>
-          <button onclick="zoomDag(0.83)">-</button>
-          <button onclick="resetDagView()">Reset</button>
-          <select id="tlLimit" onchange="renderDag()">
+          <button aria-label="Zoom in DAG" onclick="zoomDag(1.2)">+</button>
+          <button aria-label="Zoom out DAG" onclick="zoomDag(0.83)">-</button>
+          <button aria-label="Reset DAG pan and zoom" onclick="resetDagView()">Reset</button>
+          <select id="tlLimit" aria-label="Maximum timelines displayed" onchange="renderDag()">
             <option value="50">Max 50 timelines</option>
             <option value="200">Max 200 timelines</option>
             <option value="1000">Max 1000 timelines</option>
             <option value="0">All timelines</option>
           </select>
-          <input id="tlFilter" placeholder="Filter #id" style="min-width:110px" oninput="renderDag()" />
+          <input id="tlFilter" aria-label="Filter timelines by ID" placeholder="Filter #id" style="min-width:110px" oninput="renderDag()" />
         </div>
-        <svg id="dagSvg" viewBox="0 0 760 320">
+        <svg id="dagSvg" role="img" aria-label="Timeline bifurcation directed acyclic graph" viewBox="0 0 760 320">
           <g id="dagViewport"></g>
         </svg>
       </div>
@@ -319,7 +319,7 @@
         </table>
       </div>
 
-      <div id="prunedCallout" class="callout"></div>
+      <div id="prunedCallout" class="callout" aria-live="polite"></div>
     </section>
 
     <section class="panel">
@@ -443,7 +443,9 @@
       activeTab = tab;
       ['dag', 'heatmap', 'diff', 'explain'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab-' + t).classList.toggle('active-tab', t === tab);
+        const tabBtn = document.getElementById('tab-' + t);
+        tabBtn.classList.toggle('active-tab', t === tab);
+        tabBtn.setAttribute('aria-selected', t === tab ? 'true' : 'false');
       });
       if (tab === 'heatmap') renderHeatmap();
       if (tab === 'diff') runDiff();
