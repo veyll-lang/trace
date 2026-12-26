@@ -6,6 +6,7 @@ pub mod cursor;
 pub mod diff;
 pub mod error;
 pub mod export;
+pub mod indexed;
 pub mod merkle;
 pub mod model;
 pub mod ndjson;
@@ -25,6 +26,9 @@ pub use diff::{
 };
 pub use error::TraceError;
 pub use export::{export_trace, ExportFormat};
+pub use indexed::{
+    CheckpointRecord, IndexedTraceReader, TraceIndex, TraceIndexHeader, INDEX_MAGIC, INDEX_VERSION,
+};
 pub use merkle::{
     canonical_f64_bits, hash_state_value, prove_tick_key, verify_trace, verify_trace_strict,
     IntegrityMismatch, MerkleProof, MerkleTree, MismatchKind, VerificationReport,
@@ -432,5 +436,68 @@ mod tests {
 
         assert_eq!(trace, reloaded);
         assert!(verify_trace_strict(&reloaded).valid);
+    }
+
+    #[test]
+    fn test_v030_checkpoint_index_and_lazy_reader() {
+        let trace_path = fixture_path("ledger.vyltrace");
+        let full = VylTrace::from_file(&trace_path).unwrap();
+
+        let idx = TraceIndex::build_from_file(&trace_path).unwrap();
+        assert_eq!(idx.header.timeline_count as usize, full.timelines.len());
+
+        let idx_path = std::env::temp_dir().join("veyl_trace_test.vyltrace.idx");
+        idx.write_to_file(&idx_path).unwrap();
+
+        let mut reader = IndexedTraceReader::open(&trace_path, &idx_path).unwrap();
+        for tl in &full.timelines {
+            for tk in &tl.ticks {
+                let lazy_tk = reader.get_tick(tl.id, tk.tick).unwrap();
+                assert_eq!(&lazy_tk, tk);
+            }
+        }
+        let _ = std::fs::remove_file(&idx_path);
+    }
+
+    #[test]
+    fn test_v030_indexed_5000_ticks_random_access() {
+        let mut ticks = Vec::with_capacity(5000);
+        for t in 0..5000i64 {
+            let mut values = BTreeMap::new();
+            values.insert("Counter".to_string(), StateValue::Int(t * 3));
+            ticks.push(TraceTick {
+                tick: t,
+                root_hash: "0x00".to_string(),
+                values,
+                branch_event: None,
+            });
+        }
+        let big = VylTrace {
+            schema_version: VYLTRACE_SCHEMA_VERSION.to_string(),
+            source_file: "big.vyl".to_string(),
+            canonical_float_mode: CANONICAL_FLOAT_MODE.to_string(),
+            timelines: vec![TraceTimeline {
+                id: 1,
+                max_tick: 4999,
+                final_hash: "0x00".to_string(),
+                ticks,
+            }],
+            pruned: vec![],
+            converged: vec![],
+        };
+        let trace_path = std::env::temp_dir().join("veyl_trace_5000.vyltrace");
+        let idx_path = std::env::temp_dir().join("veyl_trace_5000.vyltrace.idx");
+        big.save_file(&trace_path, 0).unwrap();
+
+        let idx = TraceIndex::build_from_file(&trace_path).unwrap();
+        assert_eq!(idx.records.len(), 5000);
+        idx.write_to_file(&idx_path).unwrap();
+
+        let mut reader = IndexedTraceReader::open(&trace_path, &idx_path).unwrap();
+        let tk4321 = reader.get_tick(1, 4321).unwrap();
+        assert_eq!(tk4321.values.get("Counter"), Some(&StateValue::Int(12963)));
+
+        let _ = std::fs::remove_file(&trace_path);
+        let _ = std::fs::remove_file(&idx_path);
     }
 }
