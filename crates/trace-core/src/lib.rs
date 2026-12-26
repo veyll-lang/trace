@@ -22,7 +22,8 @@ pub use causality::{
     ViolationReport, WhatIfMutation, WhatIfResult, WhatIfTick,
 };
 pub use ci_report::{
-    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, ReportFormat,
+    query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif,
+    violation_to_sarif, ReportFormat,
 };
 pub use cursor::{
     compute_deltas, CursorMove, StateDelta, TimelineStatus, TimelineSummary, TraceCursor,
@@ -737,5 +738,25 @@ mod tests {
         let all = explain_all_pruned(&trace).unwrap();
         assert_eq!(all.len(), trace.pruned.len());
         assert!(all.windows(2).all(|w| w[0].timeline_id <= w[1].timeline_id));
+    }
+
+    #[test]
+    fn test_v072_violation_to_sarif() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let report = explain_violation(&trace, 8, None, None, None).unwrap();
+        let sarif = violation_to_sarif("fixtures/ledger.vyltrace", &report);
+        assert_eq!(sarif["version"], serde_json::json!("2.1.0"));
+        assert_eq!(
+            sarif["runs"][0]["results"][0]["ruleId"],
+            serde_json::json!("VYL-CAUSAL-001")
+        );
+        assert_eq!(
+            sarif["runs"][0]["results"][0]["level"],
+            serde_json::json!("error")
+        );
+        assert_eq!(
+            sarif["runs"][0]["properties"]["constraint_name"],
+            serde_json::json!("NonNeg")
+        );
     }
 }

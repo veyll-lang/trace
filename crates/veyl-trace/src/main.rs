@@ -8,8 +8,8 @@ use std::process::ExitCode;
 use trace_core::{
     diff_timelines, diff_traces_with_options, execute_query, explain_violation, export_trace,
     format_unified_diff, parse_what_if_spec, query_to_junit, query_to_sarif, verification_to_junit,
-    verification_to_sarif, verify_trace, verify_trace_strict, DiffOptions, ExportFormat,
-    IndexedTraceReader, ReportFormat, TraceIndex, VylTrace,
+    verification_to_sarif, verify_trace, verify_trace_strict, violation_to_sarif, DiffOptions,
+    ExportFormat, IndexedTraceReader, ReportFormat, TraceIndex, VylTrace,
 };
 use trace_dap::DapServer;
 use trace_engine::TraceSession;
@@ -193,6 +193,7 @@ enum CliExplainFormat {
     Text,
     Markdown,
     Json,
+    Sarif,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -651,6 +652,13 @@ fn run() -> Result<ExitCode> {
             match fmt {
                 CliExplainFormat::Json => {
                     println!("{}", serde_json::to_string_pretty(&report)?);
+                }
+                CliExplainFormat::Sarif => {
+                    let file_str = file.display().to_string();
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&violation_to_sarif(&file_str, &report))?
+                    );
                 }
                 CliExplainFormat::Markdown => {
                     print!("{}", report.to_markdown());

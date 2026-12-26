@@ -1,3 +1,4 @@
+use crate::causality::ViolationReport;
 use crate::merkle::VerificationReport;
 use crate::query::QueryResult;
 use serde_json::{json, Value};
@@ -59,6 +60,55 @@ pub fn verification_to_sarif(file: &str, report: &VerificationReport) -> Value {
                 "valid": report.valid
             },
             "results": results
+        }]
+    })
+}
+
+/// Render a `ViolationReport` as SARIF v2.1.0 JSON (`VYL-CAUSAL-001`).
+pub fn violation_to_sarif(file: &str, report: &ViolationReport) -> Value {
+    let level = if report.witness.is_some() {
+        "error"
+    } else {
+        "note"
+    };
+    let constraint_name = report
+        .witness
+        .as_ref()
+        .map(|w| w.constraint_name.as_str())
+        .unwrap_or("none");
+
+    json!({
+        "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "veyl-trace",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "rules": [{
+                        "id": "VYL-CAUSAL-001",
+                        "name": "ConstraintCausalityExplain",
+                        "shortDescription": { "text": "Temporal causality and constraint violation analysis" }
+                    }]
+                }
+            },
+            "properties": {
+                "timeline_id": report.timeline_id,
+                "tick": report.tick,
+                "slice_steps": report.slice.steps.len(),
+                "constraint_name": constraint_name
+            },
+            "results": [{
+                "ruleId": "VYL-CAUSAL-001",
+                "level": level,
+                "message": { "text": report.summary },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": { "uri": file },
+                        "region": { "startLine": (report.tick.max(0) + 1) }
+                    }
+                }]
+            }]
         }]
     })
 }
