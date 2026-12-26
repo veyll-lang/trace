@@ -408,3 +408,29 @@ fn test_cli_v030_compress_zst_and_indexed_seek() {
     assert_eq!(insp_v["active_tick"], json!(1));
     let _ = std::fs::remove_file(&idx_path);
 }
+
+#[test]
+fn test_cli_v060_html_export_offline_and_deterministic() {
+    let out_a = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(out_a.status.success());
+
+    let out_b = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(out_b.status.success());
+    assert_eq!(out_a.stdout, out_b.stdout);
+
+    let html = String::from_utf8(out_a.stdout).unwrap();
+    assert!(html.contains("window.__EMBEDDED_TRACE__"));
+    assert!(html.contains("window.__EMBEDDED_HEATMAP__"));
+    assert!(html.contains("MerkleProof Explorer"));
+    let stripped = html.replace("http://www.w3.org/2000/svg", "");
+    assert!(!stripped.contains("http://"));
+    assert!(!stripped.contains("https://"));
+}

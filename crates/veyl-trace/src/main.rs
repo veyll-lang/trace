@@ -176,19 +176,7 @@ enum CliExportFormat {
     Csv,
     Markdown,
     JsonDiff,
-}
-
-impl From<CliExportFormat> for ExportFormat {
-    fn from(v: CliExportFormat) -> Self {
-        match v {
-            CliExportFormat::Dot => ExportFormat::Dot,
-            CliExportFormat::Mermaid => ExportFormat::Mermaid,
-            CliExportFormat::Ndjson => ExportFormat::Ndjson,
-            CliExportFormat::Csv => ExportFormat::Csv,
-            CliExportFormat::Markdown => ExportFormat::Markdown,
-            CliExportFormat::JsonDiff => ExportFormat::JsonDiff,
-        }
-    }
+    Html,
 }
 
 fn main() -> ExitCode {
@@ -543,7 +531,15 @@ fn run() -> Result<ExitCode> {
         }
         Commands::Export { format, out, file } => {
             let trace = VylTrace::from_file(&file)?;
-            let rendered = export_trace(&trace, format.into());
+            let rendered = match format {
+                CliExportFormat::Html => trace_web::render_standalone_html(&trace),
+                CliExportFormat::Dot => export_trace(&trace, ExportFormat::Dot),
+                CliExportFormat::Mermaid => export_trace(&trace, ExportFormat::Mermaid),
+                CliExportFormat::Ndjson => export_trace(&trace, ExportFormat::Ndjson),
+                CliExportFormat::Csv => export_trace(&trace, ExportFormat::Csv),
+                CliExportFormat::Markdown => export_trace(&trace, ExportFormat::Markdown),
+                CliExportFormat::JsonDiff => export_trace(&trace, ExportFormat::JsonDiff),
+            };
             if let Some(out_path) = out {
                 std::fs::write(&out_path, rendered)?;
                 println!("Exported to {}", out_path.display());
