@@ -5,6 +5,12 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-26
+
+### Added
+- `trace-core::watch`: Added `avg(a, b)` and `neg(x)` built-in functions.
+- `trace-core::causality`: Added `explain_all_pruned` returning sorted violation reports for all pruned trajectories.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

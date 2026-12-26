@@ -739,3 +739,21 @@ pub fn explain_violation(
         what_if: what_if_res,
     })
 }
+
+/// Produce deterministic violation reports for every pruned trajectory in `trace.pruned`,
+/// sorted by `(timeline_id, violation_tick)`.
+pub fn explain_all_pruned(trace: &VylTrace) -> Result<Vec<ViolationReport>, TraceError> {
+    let mut pruned = trace.pruned.clone();
+    pruned.sort_by_key(|p| (p.timeline_id, p.violation_tick));
+    let mut reports = Vec::with_capacity(pruned.len());
+    for p in pruned {
+        reports.push(explain_violation(
+            trace,
+            p.timeline_id,
+            Some(p.violation_tick),
+            None,
+            None,
+        )?);
+    }
+    Ok(reports)
+}

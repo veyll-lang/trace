@@ -16,10 +16,10 @@ pub mod watch;
 
 pub use breakpoint::{eval_cmp, parse_breakpoint, parse_labeled_breakpoint, Breakpoint, CmpOp};
 pub use causality::{
-    backward_temporal_slice, evaluate_what_if, explain_violation, extract_counterexample_witness,
-    minimal_divergence_analysis, parse_what_if_spec, CounterexampleWitness, DivergenceExplanation,
-    ParameterBounds, SliceStep, TemporalSlice, ViolationReport, WhatIfMutation, WhatIfResult,
-    WhatIfTick,
+    backward_temporal_slice, evaluate_what_if, explain_all_pruned, explain_violation,
+    extract_counterexample_witness, minimal_divergence_analysis, parse_what_if_spec,
+    CounterexampleWitness, DivergenceExplanation, ParameterBounds, SliceStep, TemporalSlice,
+    ViolationReport, WhatIfMutation, WhatIfResult, WhatIfTick,
 };
 pub use ci_report::{
     query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, ReportFormat,
@@ -719,5 +719,23 @@ mod tests {
         assert_eq!(md_a, md_b);
         assert!(md_a.contains("Counterexample Witness"));
         assert!(md_a.contains("What-If Counterfactual Re-evaluation"));
+    }
+
+    #[test]
+    fn test_v071_avg_neg_and_explain_all_pruned() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "avg(10, 20)").unwrap(),
+            StateValue::Float(15.0)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "neg(Balance)").unwrap(),
+            StateValue::Int(-1000)
+        );
+
+        let all = explain_all_pruned(&trace).unwrap();
+        assert_eq!(all.len(), trace.pruned.len());
+        assert!(all.windows(2).all(|w| w[0].timeline_id <= w[1].timeline_id));
     }
 }

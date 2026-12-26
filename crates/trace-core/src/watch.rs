@@ -417,6 +417,8 @@ impl<'a> ExprParser<'a> {
                         | "sign"
                         | "mod"
                         | "to_str"
+                        | "avg"
+                        | "neg"
                 ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
@@ -705,6 +707,55 @@ impl<'a> ExprParser<'a> {
                     ));
                 }
                 Ok(StateValue::String(arg1.display_string()))
+            }
+            "neg" => {
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after neg(...)".to_string(),
+                    ));
+                }
+                match arg1 {
+                    StateValue::Int(i) => Ok(StateValue::Int(i.saturating_neg())),
+                    StateValue::Float(f) => Ok(StateValue::Float(-f)),
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "neg() requires numeric argument".to_string(),
+                    )),
+                }
+            }
+            "avg" => {
+                if !matches!(self.next(), Some(ExprToken::Comma)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ',' in avg(a, b)".to_string(),
+                    ));
+                }
+                let arg2 = self.parse_add_sub()?;
+                if !matches!(self.next(), Some(ExprToken::RParen)) {
+                    return Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "expected ')' after avg(a, b)".to_string(),
+                    ));
+                }
+                match (arg1, arg2) {
+                    (StateValue::Int(a), StateValue::Int(b)) => {
+                        Ok(StateValue::Float((a as f64 + b as f64) / 2.0))
+                    }
+                    (StateValue::Float(a), StateValue::Float(b)) => {
+                        Ok(StateValue::Float((a + b) / 2.0))
+                    }
+                    (StateValue::Int(a), StateValue::Float(b)) => {
+                        Ok(StateValue::Float((a as f64 + b) / 2.0))
+                    }
+                    (StateValue::Float(a), StateValue::Int(b)) => {
+                        Ok(StateValue::Float((a + b as f64) / 2.0))
+                    }
+                    _ => Err(TraceError::InvalidWatch(
+                        self.raw.to_string(),
+                        "avg() requires numeric arguments".to_string(),
+                    )),
+                }
             }
             "len" => {
                 if !matches!(self.next(), Some(ExprToken::RParen)) {
