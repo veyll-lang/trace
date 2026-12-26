@@ -9,6 +9,9 @@ pub const VYLTRACE_SCHEMA_VERSION: &str = "1.0.0";
 /// Canonical IEEE-754 float normalization mode.
 pub const CANONICAL_FLOAT_MODE: &str = "ieee754-canonical";
 
+/// Zstandard frame magic bytes (`0xFD2FB528` little-endian).
+const ZSTD_MAGIC: [u8; 4] = [0x28, 0xB5, 0x2F, 0xFD];
+
 /// Deterministic 32-byte BLAKE3 hash of a timeline state snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct StateHash(pub [u8; 32]);
@@ -237,10 +240,55 @@ impl VylTrace {
     }
 
     pub fn from_file(path: &Path) -> Result<Self, TraceError> {
-        let content = std::fs::read_to_string(path)?;
-        let trace = Self::from_json(&content)?;
+        let raw = std::fs::read(path)?;
+        let is_zst = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("zst"))
+            || raw.starts_with(&ZSTD_MAGIC);
+
+        let trace = if is_zst {
+            Self::from_zstd_bytes(&raw)?
+        } else {
+            let content = std::str::from_utf8(&raw).map_err(|e| {
+                TraceError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+            })?;
+            Self::from_json(content)?
+        };
         trace.validate_schema()?;
         Ok(trace)
+    }
+
+    /// Encode this trace bundle as Zstandard-compressed JSON bytes.
+    pub fn to_zstd_bytes(&self, level: i32) -> Result<Vec<u8>, TraceError> {
+        let json = self.to_json()?;
+        Ok(zstd::stream::encode_all(json.as_bytes(), level)?)
+    }
+
+    /// Decode a Zstandard-compressed `.vyltrace.zst` byte slice.
+    pub fn from_zstd_bytes(bytes: &[u8]) -> Result<Self, TraceError> {
+        let decompressed = zstd::stream::decode_all(bytes)?;
+        let content = std::str::from_utf8(&decompressed)
+            .map_err(|e| TraceError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+        let trace = Self::from_json(content)?;
+        trace.validate_schema()?;
+        Ok(trace)
+    }
+
+    /// Save this trace to `path`, compressing with Zstandard automatically if the extension is `.zst`.
+    pub fn save_file(&self, path: &Path, zstd_level: i32) -> Result<(), TraceError> {
+        let is_zst = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("zst"));
+        if is_zst {
+            let bytes = self.to_zstd_bytes(zstd_level)?;
+            std::fs::write(path, bytes)?;
+        } else {
+            let json = self.to_json()?;
+            std::fs::write(path, json)?;
+        }
+        Ok(())
     }
 
     pub fn validate_schema(&self) -> Result<(), TraceError> {

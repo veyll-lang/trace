@@ -10,7 +10,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.4"
+version = "0.3.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/veyll-lang/trace"
@@ -28,3 +28,4 @@ ratatui = "0.29"
 crossterm = "0.28"
 tiny_http = "0.12"
 regex = "1.11"
+zstd = "0.13"

@@ -420,4 +420,17 @@ mod tests {
         let mut ing = NdjsonIngestor::new();
         assert!(ing.feed_line("{not valid json").is_err());
     }
+
+    #[test]
+    fn test_v030_zstd_roundtrip_preserves_merkle_integrity() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tmp = std::env::temp_dir().join("veyl_trace_roundtrip_test.vyltrace.zst");
+        trace.save_file(&tmp, 3).unwrap();
+
+        let reloaded = VylTrace::from_file(&tmp).unwrap();
+        let _ = std::fs::remove_file(&tmp);
+
+        assert_eq!(trace, reloaded);
+        assert!(verify_trace_strict(&reloaded).valid);
+    }
 }
