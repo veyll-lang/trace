@@ -33,6 +33,7 @@ enum BoolNode {
     BetweenTicks(i64, i64),
     Changed(String),
     IsEmpty(String),
+    HasKey(String),
     RegexMatch {
         path: String,
         regex: Regex,
@@ -607,6 +608,13 @@ fn parse_predicate_atom(atom: &str, full_expr: &str) -> Result<BoolNode, TraceEr
         return Ok(BoolNode::IsEmpty(inner.trim().to_string()));
     }
 
+    if let Some(rest) = strip_prefix_ci(trimmed, "has_key(") {
+        let inner = rest.strip_suffix(')').ok_or_else(|| {
+            TraceError::InvalidQuery(full_expr.to_string(), "expected ')' in has_key(...)".into())
+        })?;
+        return Ok(BoolNode::HasKey(inner.trim().to_string()));
+    }
+
     for (sym, negated) in [("!~", true), ("=~", false)] {
         if let Some(idx) = trimmed.find(sym) {
             let lhs = trimmed[..idx].trim();
@@ -711,6 +719,7 @@ fn eval_bool_node(node: &BoolNode, timeline: &TraceTimeline, idx: usize) -> bool
             Some(StateValue::Struct { fields, .. }) => fields.is_empty(),
             _ => false,
         },
+        BoolNode::HasKey(path) => resolve_value_path(&timeline.ticks[idx].values, path).is_some(),
         BoolNode::RegexMatch {
             path,
             regex,

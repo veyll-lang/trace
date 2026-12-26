@@ -58,6 +58,21 @@ impl std::fmt::Display for Breakpoint {
     }
 }
 
+/// Parse an optional `[label]` prefix followed by any breakpoint expression.
+pub fn parse_labeled_breakpoint(expr: &str) -> Result<(Option<String>, Breakpoint), TraceError> {
+    let trimmed = expr.trim();
+    if let Some(after_open) = trimmed.strip_prefix('[') {
+        if let Some(close) = after_open.find(']') {
+            let label = after_open[..close].trim().to_string();
+            let rest = after_open[close + 1..].trim();
+            let bp = parse_breakpoint(rest)?;
+            let label_opt = if label.is_empty() { None } else { Some(label) };
+            return Ok((label_opt, bp));
+        }
+    }
+    Ok((None, parse_breakpoint(trimmed)?))
+}
+
 /// Parse a breakpoint expression such as:
 /// - `Balance(t) < 200`
 /// - `Balance >= 1000`

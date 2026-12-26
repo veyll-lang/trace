@@ -13,7 +13,7 @@ pub mod ndjson;
 pub mod query;
 pub mod watch;
 
-pub use breakpoint::{eval_cmp, parse_breakpoint, Breakpoint, CmpOp};
+pub use breakpoint::{eval_cmp, parse_breakpoint, parse_labeled_breakpoint, Breakpoint, CmpOp};
 pub use ci_report::{
     query_to_junit, query_to_sarif, verification_to_junit, verification_to_sarif, ReportFormat,
 };
@@ -538,6 +538,35 @@ mod tests {
         assert_eq!(cur.progress_pct(), 0.0);
         let _ = cur.goto_tick(cur.active_timeline().max_tick);
         assert_eq!(cur.progress_pct(), 100.0);
+    }
+
+    #[test]
+    fn test_v041_watch_casts_has_key_and_labeled_breakpoints() {
+        let trace = VylTrace::from_file(&fixture_path("ledger.vyltrace")).unwrap();
+        let tl = &trace.timelines[0];
+        assert_eq!(
+            eval_watch_expr(tl, 0, "floor(3.9)").unwrap(),
+            StateValue::Int(3)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "ceil(3.1)").unwrap(),
+            StateValue::Int(4)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "to_float(Balance)").unwrap(),
+            StateValue::Float(1000.0)
+        );
+        assert_eq!(
+            eval_watch_expr(tl, 0, "to_int(\"42\")").unwrap(),
+            StateValue::Int(42)
+        );
+
+        let q = execute_query(&trace, "where has_key(Balance) limit 1").unwrap();
+        assert_eq!(q.count, 1);
+
+        let (lbl, bp) = parse_labeled_breakpoint("[low_bal] Balance(t) < 200").unwrap();
+        assert_eq!(lbl.as_deref(), Some("low_bal"));
+        assert!(matches!(bp, Breakpoint::OnStateCondition { .. }));
     }
 
     #[test]

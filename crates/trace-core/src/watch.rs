@@ -402,7 +402,16 @@ impl<'a> ExprParser<'a> {
 
                 if matches!(
                     name.as_str(),
-                    "abs" | "min" | "max" | "len" | "clamp" | "round"
+                    "abs"
+                        | "min"
+                        | "max"
+                        | "len"
+                        | "clamp"
+                        | "round"
+                        | "floor"
+                        | "ceil"
+                        | "to_int"
+                        | "to_float"
                 ) && matches!(self.peek(), Some(ExprToken::LParen))
                 {
                     return self.parse_builtin_call(&name);
@@ -470,19 +479,40 @@ impl<'a> ExprParser<'a> {
                     )),
                 }
             }
-            "round" => {
+            "round" | "floor" | "ceil" | "to_int" | "to_float" => {
                 if !matches!(self.next(), Some(ExprToken::RParen)) {
                     return Err(TraceError::InvalidWatch(
                         self.raw.to_string(),
-                        "expected ')' after round(...)".to_string(),
+                        format!("expected ')' after {name}(...)"),
                     ));
                 }
-                match arg1 {
-                    StateValue::Int(i) => Ok(StateValue::Int(i)),
-                    StateValue::Float(f) => Ok(StateValue::Int(f.round() as i64)),
+                match (name, arg1) {
+                    ("to_float", StateValue::Int(i)) => Ok(StateValue::Float(i as f64)),
+                    ("to_float", StateValue::Float(f)) => Ok(StateValue::Float(f)),
+                    (_, StateValue::Int(i)) => Ok(StateValue::Int(i)),
+                    ("round", StateValue::Float(f)) => Ok(StateValue::Int(f.round() as i64)),
+                    ("floor", StateValue::Float(f)) => Ok(StateValue::Int(f.floor() as i64)),
+                    ("ceil", StateValue::Float(f)) => Ok(StateValue::Int(f.ceil() as i64)),
+                    ("to_int", StateValue::Float(f)) => Ok(StateValue::Int(f as i64)),
+                    ("to_int", StateValue::String(s)) => {
+                        s.trim().parse::<i64>().map(StateValue::Int).map_err(|_| {
+                            TraceError::InvalidWatch(
+                                self.raw.to_string(),
+                                format!("cannot cast '{s}' to Int"),
+                            )
+                        })
+                    }
+                    ("to_float", StateValue::String(s)) => {
+                        s.trim().parse::<f64>().map(StateValue::Float).map_err(|_| {
+                            TraceError::InvalidWatch(
+                                self.raw.to_string(),
+                                format!("cannot cast '{s}' to Float"),
+                            )
+                        })
+                    }
                     _ => Err(TraceError::InvalidWatch(
                         self.raw.to_string(),
-                        "round() requires numeric argument".to_string(),
+                        format!("{name}() requires numeric or numeric-string argument"),
                     )),
                 }
             }
