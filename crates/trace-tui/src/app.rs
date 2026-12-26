@@ -126,6 +126,8 @@ pub struct TuiApp {
     pub last_clipboard: Option<String>,
     pub prompt_mode: PromptMode,
     pub input_buffer: String,
+    pub command_history: Vec<String>,
+    pub history_cursor: Option<usize>,
     pub status_message: String,
     pub last_query: Option<QueryResult>,
     pub show_help: bool,
@@ -164,6 +166,8 @@ impl TuiApp {
             last_clipboard: None,
             prompt_mode: PromptMode::Normal,
             input_buffer: String::new(),
+            command_history: Vec::new(),
+            history_cursor: None,
             status_message,
             last_query: None,
             show_help: false,
@@ -415,11 +419,57 @@ impl TuiApp {
     }
 
     fn handle_prompt_key(&mut self, key: KeyEvent) {
+        const PALETTE_CMDS: &[&str] = &[
+            "audit",
+            "bookmarks",
+            "clear-watches",
+            "copy json",
+            "copy md",
+            "diff",
+            "explain",
+            "goto ",
+            "help",
+            "matrix",
+            "quit",
+            "state",
+            "theme",
+            "tl ",
+        ];
         match key.code {
             KeyCode::Esc => {
                 self.prompt_mode = PromptMode::Normal;
                 self.input_buffer.clear();
+                self.history_cursor = None;
                 self.status_message = "Cancelled.".to_string();
+            }
+            KeyCode::Tab if self.prompt_mode == PromptMode::CommandPalette => {
+                let prefix = self.input_buffer.trim().to_ascii_lowercase();
+                if let Some(matched) = PALETTE_CMDS.iter().find(|c| c.starts_with(&prefix)) {
+                    self.input_buffer = (*matched).to_string();
+                }
+            }
+            KeyCode::Up => {
+                if !self.command_history.is_empty() {
+                    let next_idx = match self.history_cursor {
+                        None => self.command_history.len() - 1,
+                        Some(0) => 0,
+                        Some(i) => i - 1,
+                    };
+                    self.history_cursor = Some(next_idx);
+                    self.input_buffer = self.command_history[next_idx].clone();
+                }
+            }
+            KeyCode::Down => {
+                if let Some(idx) = self.history_cursor {
+                    if idx + 1 < self.command_history.len() {
+                        let next_idx = idx + 1;
+                        self.history_cursor = Some(next_idx);
+                        self.input_buffer = self.command_history[next_idx].clone();
+                    } else {
+                        self.history_cursor = None;
+                        self.input_buffer.clear();
+                    }
+                }
             }
             KeyCode::Backspace => {
                 self.input_buffer.pop();
@@ -432,6 +482,12 @@ impl TuiApp {
                 let mode = self.prompt_mode;
                 self.prompt_mode = PromptMode::Normal;
                 self.input_buffer.clear();
+                self.history_cursor = None;
+                if !input.is_empty()
+                    && self.command_history.last().map(|s| s.as_str()) != Some(input.as_str())
+                {
+                    self.command_history.push(input.clone());
+                }
                 match mode {
                     PromptMode::Breakpoint => {
                         if input.is_empty() {

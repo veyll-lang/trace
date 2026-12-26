@@ -163,6 +163,11 @@ fn render_timelines(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePale
         })
         .collect();
 
+    let panes = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Min(6), Constraint::Length(8)])
+        .split(area);
+
     let list = List::new(items).block(
         Block::default()
             .title(Span::styled(
@@ -173,7 +178,55 @@ fn render_timelines(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePale
             .border_style(Style::default().fg(pal.border_hairline))
             .style(Style::default().bg(pal.bg_secondary)),
     );
-    frame.render_widget(list, area);
+    frame.render_widget(list, panes[0]);
+
+    render_dag_minimap(frame, panes[1], app, pal);
+}
+
+fn render_dag_minimap(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePalette) {
+    let trace = app.session.trace();
+    let active_tl = app.session.cursor().current_timeline_id();
+    let active_t = app.session.cursor().current_tick();
+
+    let mut lines: Vec<Line> = Vec::new();
+    for tl in trace.timelines.iter().take(4) {
+        let mut spans = vec![Span::styled(
+            format!("#{:02} ", tl.id),
+            Style::default().fg(if tl.id == active_tl {
+                pal.accent
+            } else {
+                pal.text_secondary
+            }),
+        )];
+        for tk in &tl.ticks {
+            let is_cur = tl.id == active_tl && tk.tick == active_t;
+            let ch = if is_cur { "◆─" } else { "●─" };
+            let color = if is_cur { pal.accent } else { pal.success };
+            spans.push(Span::styled(ch, Style::default().fg(color)));
+        }
+        lines.push(Line::from(spans));
+    }
+    if let Some(p) = trace.pruned.first() {
+        lines.push(Line::from(vec![
+            Span::styled(
+                format!("✕#{:02} ", p.timeline_id),
+                Style::default().fg(pal.error),
+            ),
+            Span::styled(
+                format!("{} @ t={}", p.constraint_name, p.violation_tick),
+                Style::default().fg(pal.text_secondary),
+            ),
+        ]));
+    }
+
+    let minimap = Paragraph::new(lines).block(
+        Block::default()
+            .title(Span::styled(" DAG Minimap ", Style::default().fg(pal.cyan)))
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(pal.border_hairline))
+            .style(Style::default().bg(pal.bg_secondary)),
+    );
+    frame.render_widget(minimap, area);
 }
 
 fn render_state_tree(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePalette) {
@@ -196,6 +249,15 @@ fn render_state_tree(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePal
         })
         .collect();
 
+    let mut pruned_bounds: BTreeMap<String, String> = BTreeMap::new();
+    for p in &app.session.trace().pruned {
+        if let Some((k, v)) = p.violation_value.split_once('=') {
+            pruned_bounds
+                .entry(k.trim().to_string())
+                .or_insert_with(|| format!("{}={}", p.constraint_name, v.trim()));
+        }
+    }
+
     let tree_rows = app.current_tree_rows();
     let mut rows = Vec::new();
     for (idx, tr) in tree_rows.iter().enumerate() {
@@ -210,7 +272,7 @@ fn render_state_tree(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePal
             "  "
         };
         let label = format!("{indent}{arrow}{}", tr.label);
-        let delta_cell = if tr.depth == 0 {
+        let mut delta_cell = if tr.depth == 0 {
             delta_map
                 .get(tr.label.as_str())
                 .cloned()
@@ -218,6 +280,15 @@ fn render_state_tree(frame: &mut Frame, area: Rect, app: &TuiApp, pal: &ThemePal
         } else {
             String::new()
         };
+        if tr.depth == 0 {
+            if let Some(bound) = pruned_bounds.get(tr.label.as_str()) {
+                if delta_cell.is_empty() {
+                    delta_cell = format!("[{bound}]");
+                } else {
+                    delta_cell = format!("{delta_cell}  [{bound}]");
+                }
+            }
+        }
         let row_bg = if idx == app.selected_state_row {
             pal.bg_surface
         } else {
