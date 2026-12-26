@@ -5,6 +5,42 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-26
+
+### Added
+- Generated additional real `.vyltrace` fixtures (`escrow.vyltrace`, `vault.vyltrace`) and added adversarial no-panic parser tests across `parse_breakpoint`, `eval_watch_expr`, `execute_query`, `NdjsonIngestor`, and malformed DAP `Content-Length` framing.
+
+## [0.2.3] - 2026-12-26
+
+### Added
+- `trace-dap`: Expandable nested `variablesReference` trees for `Struct`, `Map`, `List`, `Tuple`, and `Enum` values, plus `exceptionInfo` returning constraint violation witnesses.
+- `trace-tui`: Added `?` keybinding help overlay and `NO_COLOR` high-contrast terminal support preserving `●`/`▲`/`✕` markers.
+- `trace-web`: Added keyboard scrubbing (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`), URL-fragment deep links (`#tl=<id>&t=<tick>`), and `Motion` reduced-motion toggle.
+
+## [0.2.2] - 2026-12-26
+
+### Added
+- `trace-core::merkle`: Added `verify_trace_strict` (rejecting legacy `0.3`/`0.3.0` schemas) and `prove_tick_key` for per-key `MerkleProof` generation.
+- `trace-core::diff`: Added `ignore_keys` and `only_keys` filters plus `changed_ticks` / `unchanged_ticks` summary counts.
+- `trace-core::export`: Added deterministic `ExportFormat::Markdown` summary table export (`veyl-trace export --format markdown`).
+- `veyl-trace`: Added `--strict` to `verify` and `--ignore-keys` / `--only-keys` to `diff`.
+
+## [0.2.1] - 2026-12-26
+
+### Added
+- `trace-core::watch`: Added `Enum` path resolution (`.variant`, `.enum_name`, `[i]`), `abs()`, `min()`, `max()`, `len()`, and 2-argument `delta(Path, k)`.
+- `trace-core::query`: Added `contains`, `starts_with`, `ends_with`, `in [...]`, `order by tick [asc|desc]`, and `limit <N>` clauses.
+- `trace-core::cursor`: Added `goto_next_change` and `goto_prev_change` helpers.
+
+## [0.2.0] - 2026-12-26
+
+### Added
+- `trace-core::watch`: Nested `Struct`/`Map`/`List`/`Tuple` path resolution (`Account.Balance`, `Queue[0]`, `Map["key"]`), temporal indexing (`Balance(t - 1)`), `delta(Path)`, and arithmetic watch evaluation.
+- `trace-core::query`: Composable boolean query parser (`AND`/`OR`/`NOT`, parentheses), regex predicates (`=~`, `!~`), `between t=a..b`, `changed(<path>)`, and `select` projection.
+- `trace-core::diff`: Cross-timeline diffing (`diff_timelines`), `DiffOptions` (`structural_only`, `ignore_metadata`, `all_ticks`), and `DivergingTick` reporting.
+- `trace-core::ci_report`: SARIF v2.1.0 and JUnit XML exporters for `verify` and `query`.
+- `trace-engine`, `trace-dap`, `trace-tui`, `trace-web`, `veyl-trace`: Integrated composite watch evaluation across engine/DAP/TUI (`w`/`W` keybindings), `--format sarif|junit`, `--timelines`/`--structural`/`--ignore-metadata`/`--all-ticks` on `diff`, and `--open` on `serve`.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

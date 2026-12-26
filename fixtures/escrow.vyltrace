@@ -1,0 +1,445 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\escrow.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 9,
+      "max_tick": 3,
+      "final_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+          "values": {
+            "EscrowBalance": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+          "values": {
+            "EscrowBalance": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "max_tick": 3,
+      "final_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+          "values": {
+            "EscrowBalance": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "max_tick": 3,
+      "final_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "max_tick": 3,
+      "final_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749",
+          "values": {
+            "EscrowBalance": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "max_tick": 3,
+      "final_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "max_tick": 3,
+      "final_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b",
+          "values": {
+            "EscrowBalance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "max_tick": 3,
+      "final_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xa07b357f2c98d100d1a0abdec8fe12a2ebd55a7703c5cfa192908e1ba5cdbe54",
+          "values": {
+            "EscrowBalance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "release",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 8,
+      "constraint_name": "NonNegativeEscrow",
+      "violation_tick": 3,
+      "violation_value": "EscrowBalance=-200"
+    }
+  ],
+  "converged": [
+    {
+      "from": 10,
+      "into": 9,
+      "at_tick": 3,
+      "state_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749"
+    },
+    {
+      "from": 12,
+      "into": 9,
+      "at_tick": 3,
+      "state_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749"
+    },
+    {
+      "from": 12,
+      "into": 10,
+      "at_tick": 3,
+      "state_hash": "0x9d544560e04e44fda8454ffb75e5485aebad42183603c6ebd644540958749749"
+    },
+    {
+      "from": 13,
+      "into": 11,
+      "at_tick": 3,
+      "state_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b"
+    },
+    {
+      "from": 14,
+      "into": 11,
+      "at_tick": 3,
+      "state_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b"
+    },
+    {
+      "from": 14,
+      "into": 13,
+      "at_tick": 3,
+      "state_hash": "0x65e5106dcfd84f1bb6c4c9181ea25147019272fdef60bf4a9da93671e97d222b"
+    }
+  ]
+}

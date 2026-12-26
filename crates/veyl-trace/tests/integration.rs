@@ -154,3 +154,106 @@ fn test_cli_dap_stdio_session() {
     assert!(stdout.contains("\"supportsStepBack\":true"));
     assert!(stdout.contains("\"command\":\"stepBack\""));
 }
+
+#[test]
+fn test_cli_v020_cross_timeline_diff_compound_query_and_ci_formats() {
+    let diff_tl = Command::new(bin_path())
+        .args([
+            "diff",
+            "--json",
+            "--timelines",
+            "9,12",
+            "--structural",
+            "--all-ticks",
+        ])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(diff_tl.status.success());
+    let dv: Value = serde_json::from_slice(&diff_tl.stdout).unwrap();
+    assert_eq!(dv["identical"], json!(false));
+    assert!(!dv["diverging_ticks"].as_array().unwrap().is_empty());
+
+    let query = Command::new(bin_path())
+        .args(["query", "--json", "where Balance < 1000 AND between t=1..3"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(query.status.success());
+    let qv: Value = serde_json::from_slice(&query.stdout).unwrap();
+    assert!(qv["count"].as_u64().unwrap() > 0);
+
+    let verify_sarif = Command::new(bin_path())
+        .args(["verify", "--format", "sarif"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(verify_sarif.status.success());
+    let sv: Value = serde_json::from_slice(&verify_sarif.stdout).unwrap();
+    assert_eq!(sv["version"], json!("2.1.0"));
+
+    let verify_junit = Command::new(bin_path())
+        .args(["verify", "--format", "junit"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(verify_junit.status.success());
+    let j_str = String::from_utf8_lossy(&verify_junit.stdout);
+    assert!(j_str.contains("<testsuite name=\"veyl-trace.verify\""));
+
+    let query_sarif = Command::new(bin_path())
+        .args([
+            "query",
+            "--format",
+            "sarif",
+            "pruned where constraint == NonNeg",
+        ])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(query_sarif.status.success());
+    let qsv: Value = serde_json::from_slice(&query_sarif.stdout).unwrap();
+    assert!(!qsv["runs"][0]["results"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn test_cli_patch_batch_strict_diff_filters_and_markdown_determinism() {
+    let strict_ok = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(strict_ok.status.success());
+
+    let diff_ignored = Command::new(bin_path())
+        .args([
+            "diff",
+            "--json",
+            "--timelines",
+            "9,12",
+            "--ignore-keys",
+            "Balance",
+        ])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(diff_ignored.status.success());
+    let dv: Value = serde_json::from_slice(&diff_ignored.stdout).unwrap();
+    assert_eq!(dv["identical"], json!(true));
+
+    let md1 = Command::new(bin_path())
+        .args(["export", "--format", "markdown"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    let md2 = Command::new(bin_path())
+        .args(["export", "--format", "markdown"])
+        .arg(fixture("ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(md1.status.success());
+    assert_eq!(md1.stdout, md2.stdout);
+    let md_str = String::from_utf8_lossy(&md1.stdout);
+    assert!(md_str.contains("# Veyll Trace Summary"));
+    assert!(md_str.contains("✕ Pruned"));
+}

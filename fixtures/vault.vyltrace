@@ -1,0 +1,430 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\vault.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 9,
+      "max_tick": 3,
+      "final_hash": "0xe1966a1638d6db7182198c6404c8351f919b03f74b3feb7aa8be4fc2849990f7",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xf60c991310f4f99409e31b54872c16bf09b752309b89d327d2e41c093db09210",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 3000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xe1966a1638d6db7182198c6404c8351f919b03f74b3feb7aa8be4fc2849990f7",
+          "values": {
+            "AuditCount": {
+              "Int": 2
+            },
+            "VaultBalance": {
+              "Int": 4000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xe1966a1638d6db7182198c6404c8351f919b03f74b3feb7aa8be4fc2849990f7",
+          "values": {
+            "AuditCount": {
+              "Int": 2
+            },
+            "VaultBalance": {
+              "Int": 4000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "max_tick": 3,
+      "final_hash": "0xf60c991310f4f99409e31b54872c16bf09b752309b89d327d2e41c093db09210",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xf60c991310f4f99409e31b54872c16bf09b752309b89d327d2e41c093db09210",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 3000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xf60c991310f4f99409e31b54872c16bf09b752309b89d327d2e41c093db09210",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 3000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xf60c991310f4f99409e31b54872c16bf09b752309b89d327d2e41c093db09210",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 3000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "max_tick": 3,
+      "final_hash": "0xa355422f96c2a936b4fe17fd754d61eac254d033d95d39149690a35be028e182",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x43f92c306f7cb5d5e67431a0803597beb9e42e503fe9faa353ba8eeb9729b184",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 6000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xa355422f96c2a936b4fe17fd754d61eac254d033d95d39149690a35be028e182",
+          "values": {
+            "AuditCount": {
+              "Int": 2
+            },
+            "VaultBalance": {
+              "Int": 1500
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "max_tick": 3,
+      "final_hash": "0x43f92c306f7cb5d5e67431a0803597beb9e42e503fe9faa353ba8eeb9729b184",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x43f92c306f7cb5d5e67431a0803597beb9e42e503fe9faa353ba8eeb9729b184",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 6000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x43f92c306f7cb5d5e67431a0803597beb9e42e503fe9faa353ba8eeb9729b184",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 6000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "max_tick": 3,
+      "final_hash": "0x094fffdcccd71b1370cae6065911ca1d830f31dcc0c81f1782acf5f21c700228",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x094fffdcccd71b1370cae6065911ca1d830f31dcc0c81f1782acf5f21c700228",
+          "values": {
+            "AuditCount": {
+              "Int": 1
+            },
+            "VaultBalance": {
+              "Int": 500
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "max_tick": 3,
+      "final_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xa0cc5c9ce3f1616b7fd59851aaabb2f14cf5ce816d18e53a16b63560144f6794",
+          "values": {
+            "AuditCount": {
+              "Int": 0
+            },
+            "VaultBalance": {
+              "Int": 5000
+            }
+          },
+          "branch_event": {
+            "branch_name": "withdraw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 8,
+      "constraint_name": "SolventVault",
+      "violation_tick": 3,
+      "violation_value": "VaultBalance=-500"
+    },
+    {
+      "timeline_id": 10,
+      "constraint_name": "SolventVault",
+      "violation_tick": 3,
+      "violation_value": "VaultBalance=-1500"
+    }
+  ],
+  "converged": []
+}
