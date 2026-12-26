@@ -15,7 +15,7 @@ version = "1.0.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/veyll-lang/trace"
-description = "Veyll Trace — Inspect every timeline. Reverse every tick."
+description = "Veyll Trace — Rewind the timeline."
 
 [workspace.dependencies]
 clap = { version = "4.5", features = ["derive", "env"] }

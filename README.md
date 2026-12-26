@@ -6,7 +6,7 @@
   </picture>
 
   <h1>Veyll Trace</h1>
-  <p><strong>Inspect every timeline. Reverse every tick.</strong></p>
+  <p><strong>Rewind the timeline.</strong></p>
 </div>
 
 Official temporal debugger, time-travel inspector, and deterministic replay engine for the [Veyll](https://github.com/veyll-lang/veyll) programming language.

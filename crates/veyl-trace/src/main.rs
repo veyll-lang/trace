@@ -20,7 +20,7 @@ use trace_engine::TraceSession;
 #[command(
     name = "veyl-trace",
     version,
-    about = "Veyll Trace — Inspect every timeline. Reverse every tick."
+    about = "Veyll Trace — Rewind the timeline."
 )]
 struct Cli {
     #[command(subcommand)]
