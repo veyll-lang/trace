@@ -1,0 +1,59 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  rustsec-audit:
+    name: RustSec Advisory Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  invariant-audit:
+    name: Safety, Determinism & Offline Invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify #![forbid(unsafe_code)] in core and dap
+        shell: bash
+        run: |
+          grep -q '#!\[forbid(unsafe_code)\]' crates/trace-core/src/lib.rs
+          grep -q '#!\[forbid(unsafe_code)\]' crates/trace-dap/src/lib.rs
+      - name: Verify zero HashMap/HashSet in trace-core
+        shell: bash
+        run: |
+          if grep -rnE '\b(HashMap|HashSet)\b' crates/trace-core/src/; then
+            echo "HashMap/HashSet is forbidden in trace-core"
+            exit 1
+          fi
+      - name: Verify zero external CDNs in trace-web
+        shell: bash
+        run: |
+          if sed 's|http://www\.w3\.org/2000/svg||g' crates/trace-web/src/index.html | grep -nE 'https?://'; then
+            echo "External CDN URL found in trace-web/src/index.html"
+            exit 1
+          fi

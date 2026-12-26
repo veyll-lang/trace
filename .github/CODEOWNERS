@@ -1,0 +1,18 @@
+# Default owners for Veyll Trace
+* @veyll-lang/maintainers
+
+# Core engine, Merkle verification & DAP
+/crates/trace-core/ @veyll-lang/maintainers
+/crates/trace-engine/ @veyll-lang/maintainers
+/crates/trace-dap/ @veyll-lang/maintainers
+
+# Frontends
+/crates/trace-tui/ @veyll-lang/maintainers
+/crates/trace-web/ @veyll-lang/maintainers
+/crates/veyl-trace/ @veyll-lang/maintainers
+
+# Specifications, fixtures, conformance & CI
+/spec/ @veyll-lang/maintainers
+/fixtures/ @veyll-lang/maintainers
+/conformance/ @veyll-lang/maintainers
+/.github/ @veyll-lang/maintainers

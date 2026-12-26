@@ -1,0 +1,58 @@
+name: Bug Report
+description: Report a bug in veyl-trace CLI, TUI, DAP adapter, Web Inspector, or Merkle verifier.
+title: 'fix(<scope>): <short description>'
+labels: ['bug', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide reproducible details so we can bisect the exact `(timeline_id, tick)` behaviour.
+  - type: dropdown
+    id: frontend
+    attributes:
+      label: Affected Component
+      options:
+        - veyl-trace CLI (inspect / verify / diff / query / explain / audit)
+        - trace-tui (Ratatui workbench)
+        - veyl-trace-dap (VS Code / Neovim / Prism DAP)
+        - trace-web (offline local inspector)
+        - trace-core (loader / Merkle / slicer / index)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Veyll Trace Version
+      description: Output of `veyl-trace --version`
+      placeholder: veyl-trace 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux (x86_64)
+        - Linux (aarch64)
+        - Windows (x86_64)
+        - macOS (experimental)
+    validations:
+      required: true
+  - type: input
+    id: schema
+    attributes:
+      label: .vyltrace Schema Version
+      placeholder: 1.0.0 (or 0.3.0 / .vyltrace.zst)
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact command, query, or DAP request sequence and minimal `.vyltrace` / `.vyl` fixture.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behaviour
+    validations:
+      required: true
