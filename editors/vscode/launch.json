@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Veyll Trace: Replay .vyltrace",
+      "type": "veyl-trace",
+      "request": "launch",
+      "program": "${file}",
+      "stopOnEntry": true
+    },
+    {
+      "name": "Veyll Trace: Live .vyl Execution",
+      "type": "veyl-trace",
+      "request": "launch",
+      "program": "${workspaceFolder}/examples/ledger.vyl",
+      "stopOnEntry": true
+    },
+    {
+      "name": "Veyll Trace: Attach to .vyltrace",
+      "type": "veyl-trace",
+      "request": "attach",
+      "traceFile": "${file}",
+      "timeline": 9,
+      "tick": 0
+    }
+  ]
+}

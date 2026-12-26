@@ -259,6 +259,61 @@ fn test_cli_patch_batch_strict_diff_filters_and_markdown_determinism() {
 }
 
 #[test]
+fn test_cli_v040_dap_full_parity_and_editor_presets() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..");
+    let vscode: Value = serde_json::from_str(
+        &std::fs::read_to_string(root.join("editors/vscode/launch.json")).unwrap(),
+    )
+    .unwrap();
+    assert!(!vscode["configurations"].as_array().unwrap().is_empty());
+
+    let prism: Value = serde_json::from_str(
+        &std::fs::read_to_string(root.join("editors/prism/trace-dap.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(prism["capabilities"]["supportsStepBack"], json!(true));
+
+    let mut child = Command::new(bin_path())
+        .args(["dap", "--stdio"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    let frame = |v: &Value| -> String {
+        let s = serde_json::to_string(v).unwrap();
+        format!("Content-Length: {}\r\n\r\n{}", s.len(), s)
+    };
+
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for req in [
+            json!({"seq":1,"type":"request","command":"initialize","arguments":{}}),
+            json!({"seq":2,"type":"request","command":"attach","arguments":{"traceFile": fixture("ledger.vyltrace").display().to_string(),"timeline":9,"tick":1}}),
+            json!({"seq":3,"type":"request","command":"dataBreakpointInfo","arguments":{"name":"Balance"}}),
+            json!({"seq":4,"type":"request","command":"setDataBreakpoints","arguments":{"breakpoints":[{"dataId":"state:Balance"}]}}),
+            json!({"seq":5,"type":"request","command":"completions","arguments":{"text":"del"}}),
+            json!({"seq":6,"type":"request","command":"restart","arguments":{}}),
+            json!({"seq":7,"type":"request","command":"continue","arguments":{"threadId":9}}),
+            json!({"seq":8,"type":"request","command":"reverseContinue","arguments":{"threadId":9}}),
+            json!({"seq":9,"type":"request","command":"disconnect","arguments":{}}),
+        ] {
+            stdin.write_all(frame(&req).as_bytes()).unwrap();
+        }
+    }
+
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"supportsDataBreakpoints\":true"));
+    assert!(stdout.contains("\"command\":\"attach\""));
+    assert!(stdout.contains("\"command\":\"restart\""));
+    assert!(stdout.contains("\"command\":\"reverseContinue\""));
+}
+
+#[test]
 fn test_cli_v030_compress_zst_and_indexed_seek() {
     let zst_path = std::env::temp_dir().join("veyl_trace_cli_test.vyltrace.zst");
     let comp = Command::new(bin_path())

@@ -1,0 +1,20 @@
+{
+  "adapter": "veyl-trace-dap",
+  "transport": ["stdio", "tcp"],
+  "defaultPort": 7411,
+  "capabilities": {
+    "supportsStepBack": true,
+    "supportsRestartRequest": true,
+    "supportsDataBreakpoints": true,
+    "supportsCompletionsRequest": true,
+    "supportsHitConditionalBreakpoints": true,
+    "supportsLogPoints": true,
+    "supportsExceptionInfoRequest": true,
+    "supportsLoadedSourcesRequest": true
+  },
+  "markers": {
+    "verified": "●",
+    "branched": "▲",
+    "pruned": "✕"
+  }
+}
