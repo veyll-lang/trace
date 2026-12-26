@@ -1,0 +1,661 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "examples\\treasury_settlement.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 21,
+      "max_tick": 5,
+      "final_hash": "0x23b76f2bf7d1f72190a911293f98b779789712186a57216a3a82049e43036198",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "rebalance",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x23b76f2bf7d1f72190a911293f98b779789712186a57216a3a82049e43036198",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0x23b76f2bf7d1f72190a911293f98b779789712186a57216a3a82049e43036198",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "hedge",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0x23b76f2bf7d1f72190a911293f98b779789712186a57216a3a82049e43036198",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "stress_draw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "max_tick": 5,
+      "final_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "rebalance",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "hedge",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "stress_draw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "max_tick": 5,
+      "final_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "rebalance",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "hedge",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 700
+            }
+          },
+          "branch_event": {
+            "branch_name": "stress_draw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "max_tick": 5,
+      "final_hash": "0xae9e2555ce3344b34dbe23987587b0de120d41a4d60e18ccbed4b17a85581857",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "rebalance",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "hedge",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xae9e2555ce3344b34dbe23987587b0de120d41a4d60e18ccbed4b17a85581857",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 500
+            }
+          },
+          "branch_event": {
+            "branch_name": "stress_draw",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "max_tick": 5,
+      "final_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "rebalance",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "payout",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 4,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "hedge",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 5,
+          "root_hash": "0xee723e0559f08f84bb2eda16abedff12002dc0988cf0119ee43f0e4e19488603",
+          "values": {
+            "Reserve": {
+              "Int": 500
+            },
+            "Risk": {
+              "Int": 10
+            },
+            "Treasury": {
+              "Int": 1200
+            }
+          },
+          "branch_event": {
+            "branch_name": "stress_draw",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 4,
+      "constraint_name": "MinimumReserve",
+      "violation_tick": 2,
+      "violation_value": "Reserve=200"
+    },
+    {
+      "timeline_id": 6,
+      "constraint_name": "MinimumReserve",
+      "violation_tick": 2,
+      "violation_value": "Reserve=200"
+    },
+    {
+      "timeline_id": 12,
+      "constraint_name": "RiskCeiling",
+      "violation_tick": 4,
+      "violation_value": "Risk=40"
+    },
+    {
+      "timeline_id": 14,
+      "constraint_name": "RiskCeiling",
+      "violation_tick": 4,
+      "violation_value": "Risk=40"
+    },
+    {
+      "timeline_id": 16,
+      "constraint_name": "RiskCeiling",
+      "violation_tick": 4,
+      "violation_value": "Risk=40"
+    },
+    {
+      "timeline_id": 18,
+      "constraint_name": "RiskCeiling",
+      "violation_tick": 4,
+      "violation_value": "Risk=40"
+    },
+    {
+      "timeline_id": 20,
+      "constraint_name": "SolventTreasury",
+      "violation_tick": 5,
+      "violation_value": "Treasury=-500"
+    },
+    {
+      "timeline_id": 22,
+      "constraint_name": "SolventTreasury",
+      "violation_tick": 5,
+      "violation_value": "Treasury=0"
+    },
+    {
+      "timeline_id": 24,
+      "constraint_name": "SolventTreasury",
+      "violation_tick": 5,
+      "violation_value": "Treasury=0"
+    }
+  ],
+  "converged": [
+    {
+      "from": 25,
+      "into": 23,
+      "at_tick": 5,
+      "state_hash": "0xac7ea2d44cee9741f9c024d8cba2aeca4e60a76dbe001bab6f6a734bb463f06f"
+    }
+  ]
+}

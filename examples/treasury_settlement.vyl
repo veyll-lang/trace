@@ -1,0 +1,45 @@
+// Veyll v1.0.0 — Multibranched Treasury Settlement with Multi-Level Convergence & Pruning
+
+state Treasury(t) : Int = 1200
+state Reserve(t)  : Int = 500
+state Risk(t)     : Int = 10
+
+constraint SolventTreasury {
+  forall t: Treasury(t) >= 200
+}
+
+constraint MinimumReserve {
+  forall t: Reserve(t) >= 250
+}
+
+constraint RiskCeiling {
+  forall t: Risk(t) <= 35
+}
+
+branch payout(amount: Int) {
+  commit ~> Treasury(t + 1) = Treasury(t) - amount
+  revert ~> Treasury(t + 1) = Treasury(t)
+}
+
+branch rebalance(delta: Int) {
+  commit ~> Reserve(t + 1) = Reserve(t) - delta
+  revert ~> Reserve(t + 1) = Reserve(t)
+}
+
+branch hedge(risk_delta: Int) {
+  commit ~> Risk(t + 1) = Risk(t) + risk_delta
+  revert ~> Risk(t + 1) = Risk(t)
+}
+
+branch stress_draw(amount: Int) {
+  commit ~> Treasury(t + 1) = Treasury(t) - amount
+  revert ~> Treasury(t + 1) = Treasury(t)
+}
+
+fn main() {
+  payout(500)
+  rebalance(300)
+  payout(500)
+  hedge(30)
+  stress_draw(700)
+}

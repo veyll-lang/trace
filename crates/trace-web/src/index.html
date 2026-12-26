@@ -17,6 +17,7 @@
       --text-secondary: #9BA3B5;
       --text-muted: #5E667A;
       --border-hairline: #232A3B;
+      --grid-dot: #1F2637;
       --state-success: #34D399;
       --state-warning: #F59E0B;
       --state-error: #F45B69;
@@ -37,6 +38,7 @@
       --text-secondary: #4A5264;
       --text-muted: #7C8496;
       --border-hairline: #D8DDE8;
+      --grid-dot: #D3D9E5;
       --state-success: #0F8A5F;
       --state-warning: #B4690E;
       --state-error: #CC2936;
@@ -50,14 +52,25 @@
       font-family: var(--font-sans);
       font-variant-numeric: tabular-nums;
       line-height: 1.45;
+      overflow-x: hidden;
     }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+    [data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
+      transition: none !important; animation: none !important;
+    }
+
     header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 20px;
+      padding: 10px 18px;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--border-hairline);
     }
@@ -68,70 +81,167 @@
       font-family: var(--font-display);
       font-weight: 600;
       letter-spacing: -0.025em;
+      font-size: 15px;
+    }
+    .tagline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border-hairline);
+      padding-left: 10px;
     }
     .badge {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11px;
       padding: 3px 8px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-surface);
     }
     .badge.ok { color: var(--state-success); border-color: var(--state-success); }
     .badge.err { color: var(--state-error); border-color: var(--state-error); }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .badge.warn { color: var(--brand-accent); border-color: var(--brand-accent); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     button, input, select {
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--text-primary);
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
-      padding: 6px 10px;
+      padding: 5px 9px;
       cursor: pointer;
-      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
     }
     button:hover, select:hover { border-color: var(--brand-accent); }
-    button.active-tab {
+    button.active-tab, button.toggled-on {
       border-color: var(--brand-accent);
       color: var(--brand-accent);
       background: var(--bg-elevated);
     }
-    input[type="text"], input:not([type]) { cursor: text; min-width: 200px; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; }
+    input[type="text"], input:not([type]) { cursor: text; min-width: 170px; }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
+      border-bottom: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
     }
-    [data-reduced-motion="true"] *, [data-reduced-motion="true"] *::before, [data-reduced-motion="true"] *::after {
-      transition: none !important;
+    @media (max-width: 900px) {
+      .telemetry-strip { grid-template-columns: repeat(2, 1fr); }
     }
+    .tele-card {
+      padding: 8px 16px;
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tele-card:last-child { border-right: none; }
+    .tele-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
     .subbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 20px;
-      background: var(--bg-secondary);
+      padding: 8px 18px;
+      background: var(--bg-surface);
       border-bottom: 1px solid var(--border-hairline);
     }
-    .tabs { display: flex; gap: 6px; }
-    main {
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .workbench {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      min-height: calc(100vh - 106px);
+      grid-template-columns: 230px minmax(0, 1fr) 390px;
+      min-height: calc(100vh - 156px);
     }
-    @media (max-width: 980px) {
-      main { grid-template-columns: 1fr; }
+    @media (max-width: 1180px) {
+      .workbench { grid-template-columns: 210px minmax(0, 1fr); }
+      .inspector-pane { grid-column: 1 / -1; border-top: 1px solid var(--border-hairline); border-left: none !important; }
     }
-    .panel {
-      padding: 16px 20px;
+    @media (max-width: 820px) {
+      .workbench { grid-template-columns: 1fr; }
+      .rail-pane { border-right: none !important; border-bottom: 1px solid var(--border-hairline); max-height: 220px; }
+    }
+
+    .rail-pane {
+      background: var(--bg-secondary);
       border-right: 1px solid var(--border-hairline);
-      min-width: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      max-height: calc(100vh - 156px);
     }
-    .panel:last-child { border-right: none; }
+    .rail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 7px 9px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .rail-item:hover { border-color: var(--brand-accent); }
+    .rail-item.active {
+      border-color: var(--brand-accent);
+      background: var(--bg-elevated);
+      box-shadow: inset 3px 0 0 var(--brand-accent);
+    }
+    .rail-item.pruned { border-left: 3px solid var(--state-error); }
+    .rail-item.converged { border-left: 3px solid var(--brand-secondary); }
+    .rail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .rail-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .center-pane {
+      padding: 14px 18px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .inspector-pane {
+      padding: 14px 16px;
+      border-left: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+      min-width: 0;
+      overflow-y: auto;
+      max-height: calc(100vh - 156px);
+    }
     .panel-title {
-      margin: 0 0 10px 0;
+      margin: 0 0 8px 0;
       font-family: var(--font-display);
-      font-size: 13px;
-      letter-spacing: 0.06em;
+      font-size: 12px;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--text-secondary);
     }
@@ -139,19 +249,53 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
     }
-    input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--brand-accent); }
-    svg#dagSvg {
-      width: 100%;
-      height: 320px;
-      background: var(--bg-secondary);
+    .scrubber-bar {
+      padding: 8px 10px;
+      background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
+    }
+    input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--brand-accent); }
+
+    .dag-shell {
+      position: relative;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-secondary);
+    }
+    svg#dagSvg {
+      display: block;
+      width: 100%;
+      height: 440px;
       cursor: grab;
       user-select: none;
     }
     svg#dagSvg.dragging { cursor: grabbing; }
+    .dag-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 20;
+      background: var(--bg-elevated);
+      border: 1px solid var(--brand-accent);
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      max-width: 280px;
+      line-height: 1.4;
+    }
+    .dag-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 6px 10px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -162,15 +306,23 @@
       text-align: left;
       padding: 6px 8px;
       border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
     }
-    th { color: var(--brand-accent); font-weight: 500; }
+    th { color: var(--brand-accent); font-weight: 500; font-size: 11px; }
     tbody tr.clickable-row { cursor: pointer; }
     tbody tr.clickable-row:hover { background: var(--bg-elevated); }
     tbody tr.selected-row { background: var(--bg-elevated); outline: 1px solid var(--brand-accent); }
+    .type-pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 1px 5px;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
     .delta { color: var(--brand-accent); }
     .mono { font-family: var(--font-mono); font-size: 12px; }
     .callout {
-      margin-top: 12px;
       padding: 8px 10px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-surface);
@@ -180,6 +332,7 @@
     }
     .callout.pruned { border-color: var(--state-error); color: var(--state-error); }
     .callout.ok { border-color: var(--state-success); color: var(--state-success); }
+
     .heatmap-wrap {
       overflow-x: auto;
       background: var(--bg-secondary);
@@ -196,7 +349,7 @@
     }
     .hm-label { width: 88px; flex-shrink: 0; color: var(--text-secondary); }
     .hm-cell {
-      min-width: 44px;
+      min-width: 48px;
       padding: 4px 6px;
       border: 1px solid var(--border-hairline);
       text-align: center;
@@ -205,20 +358,23 @@
       font-size: 11px;
     }
     .hm-cell.active { outline: 2px solid var(--brand-accent); }
-    .proof-box {
+
+    .proof-box, .query-box {
       margin-top: 12px;
       padding: 10px 12px;
-      background: var(--bg-secondary);
+      background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
       font-size: 12px;
     }
-    .proof-step {
-      padding: 3px 0;
+    .proof-step, .query-hit {
+      padding: 4px 0;
       border-bottom: 1px dashed var(--border-hairline);
       color: var(--text-secondary);
       word-break: break-all;
     }
+    .query-hit { cursor: pointer; }
+    .query-hit:hover { color: var(--brand-accent); }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -227,16 +383,41 @@
     <div class="brand">
       <img src="/assets/veyll-trace.svg" width="24" height="24" alt="Veyll Trace" />
       <span>VEYLL TRACE</span>
+      <span class="tagline">Inspect every timeline. Reverse every tick.</span>
       <span id="sourceLabel" class="badge">loading...</span>
       <span id="merkleBadge" class="badge" aria-live="polite">...</span>
     </div>
     <div class="controls">
-      <input id="queryInput" aria-label="Temporal query expression" placeholder="Query (e.g. where Balance < 1000)" />
+      <input id="queryInput" aria-label="Temporal query expression" placeholder="Query (e.g. where Balance < 1000)" onkeydown="if(event.key==='Enter')runQuery()" />
       <button onclick="runQuery()">Query</button>
       <button id="motionBtn" aria-label="Toggle reduced motion" onclick="toggleMotion()">Motion</button>
       <button aria-label="Toggle dark or light theme" onclick="toggleTheme()">Theme</button>
+      <button onclick="downloadHtml()">Export HTML</button>
     </div>
   </header>
+
+  <section class="telemetry-strip" aria-label="Trace Telemetry Summary">
+    <div class="tele-card">
+      <span class="tele-label">Surviving Timelines</span>
+      <span id="statTimelines" class="tele-val">—</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">Verified Ticks</span>
+      <span id="statTicks" class="tele-val">—</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">Pruned Branches (✕)</span>
+      <span id="statPruned" class="tele-val" style="color:var(--state-error)">—</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">Convergences (▲)</span>
+      <span id="statConverged" class="tele-val" style="color:var(--brand-secondary)">—</span>
+    </div>
+    <div class="tele-card">
+      <span class="tele-label">Active State Hash</span>
+      <span id="statActiveHash" class="tele-val" style="color:var(--brand-accent)">—</span>
+    </div>
+  </section>
 
   <div class="subbar">
     <div class="tabs" role="tablist" aria-label="Inspector Views">
@@ -246,36 +427,66 @@
       <button id="tab-explain" role="tab" aria-selected="false" onclick="switchTab('explain')">[4] Causality &amp; Explain</button>
     </div>
     <div class="mono" style="color:var(--text-secondary)">
-      Keys: ←/→ step tick · ↑/↓ switch timeline · 1/2/3/4 switch view
+      Keys: ←/→ step tick · ↑/↓ switch timeline · Space play/pause · 1–4 switch view
     </div>
   </div>
 
-  <main>
-    <section class="panel">
+  <div class="workbench">
+    <aside class="rail-pane" aria-label="Timeline Navigator">
+      <h2 class="panel-title" style="margin:0">Timelines</h2>
+      <input id="railFilter" aria-label="Filter timeline rail" placeholder="Filter #id or constraint..." style="min-width:0;width:100%" oninput="renderRail()" />
+      <div id="timelineRail" style="display:flex;flex-direction:column;gap:6px"></div>
+    </aside>
+
+    <section class="center-pane">
       <div class="scrubber-bar">
-        <button aria-label="Step back one tick" onclick="step(-1)">← Step Back</button>
+        <button aria-label="Jump to first tick" onclick="jumpToEdge(false)">⏮</button>
+        <button aria-label="Step back one tick" onclick="step(-1)">← Back</button>
+        <button id="playBtn" aria-label="Play or pause timeline" onclick="togglePlay()">▶ Play</button>
         <input id="tickSlider" aria-label="Timeline tick scrubber" type="range" min="0" max="0" value="0" oninput="onSlide(this.value)" />
-        <button aria-label="Step forward one tick" onclick="step(1)">Step Forward →</button>
-        <span id="cursorLabel" class="mono" aria-live="polite"></span>
+        <button aria-label="Step forward one tick" onclick="step(1)">Fwd →</button>
+        <button aria-label="Jump to final tick" onclick="jumpToEdge(true)">⏭</button>
+        <span id="cursorLabel" class="mono" aria-live="polite" style="font-weight:600;color:var(--brand-accent)"></span>
       </div>
 
       <div id="view-dag">
-        <div class="toolbar-row">
-          <span class="panel-title" style="margin:0">Timeline Bifurcation DAG (1:2 Slope)</span>
+        <div class="toolbar-row" style="margin-bottom:8px">
+          <span class="panel-title" style="margin:0">Bifurcation &amp; Convergence DAG</span>
           <button aria-label="Zoom in DAG" onclick="zoomDag(1.2)">+</button>
           <button aria-label="Zoom out DAG" onclick="zoomDag(0.83)">-</button>
+          <button aria-label="Fit DAG to viewport" onclick="fitDagView()">Fit</button>
           <button aria-label="Reset DAG pan and zoom" onclick="resetDagView()">Reset</button>
+          <button id="btnTogglePruned" class="toggled-on" onclick="togglePrunedEdges()">Pruned</button>
+          <button id="btnToggleLabels" class="toggled-on" onclick="toggleBranchLabels()">Labels</button>
           <select id="tlLimit" aria-label="Maximum timelines displayed" onchange="renderDag()">
-            <option value="50">Max 50 timelines</option>
-            <option value="200">Max 200 timelines</option>
-            <option value="1000">Max 1000 timelines</option>
-            <option value="0">All timelines</option>
+            <option value="50">Max 50</option>
+            <option value="200">Max 200</option>
+            <option value="1000">Max 1000</option>
+            <option value="0">All</option>
           </select>
-          <input id="tlFilter" aria-label="Filter timelines by ID" placeholder="Filter #id" style="min-width:110px" oninput="renderDag()" />
+          <input id="tlFilter" aria-label="Filter timelines by ID" placeholder="Filter #id" style="min-width:90px" oninput="renderDag()" />
         </div>
-        <svg id="dagSvg" role="img" aria-label="Timeline bifurcation directed acyclic graph" viewBox="0 0 760 320">
-          <g id="dagViewport"></g>
-        </svg>
+        <div class="dag-shell">
+          <svg id="dagSvg" role="img" aria-label="Timeline bifurcation directed acyclic graph" viewBox="0 0 880 440">
+            <defs>
+              <pattern id="dagGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="var(--grid-dot)" />
+              </pattern>
+              <marker id="arrowConverge" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2CC7D0" />
+              </marker>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#dagGrid)" />
+            <g id="dagViewport"></g>
+          </svg>
+          <div id="dagTooltip" class="dag-tooltip hidden"></div>
+          <div class="dag-legend">
+            <span><span style="color:#34D399">●</span> Verified Tick</span>
+            <span><span style="color:#E5A93C">◆</span> Active Cursor</span>
+            <span><span style="color:#2CC7D0">▲</span> Convergence Merge</span>
+            <span><span style="color:#F45B69">✕</span> Pruned Trajectory (click to explain)</span>
+          </div>
+        </div>
       </div>
 
       <div id="view-heatmap" class="hidden">
@@ -284,33 +495,33 @@
       </div>
 
       <div id="view-diff" class="hidden">
-        <div class="toolbar-row">
+        <div class="toolbar-row" style="margin-bottom:8px">
           <span class="panel-title" style="margin:0">Cross-Timeline Diff</span>
-          <select id="diffLeft"></select>
+          <select id="diffLeft" aria-label="Left timeline"></select>
           <span class="mono">vs</span>
-          <select id="diffRight"></select>
+          <select id="diffRight" aria-label="Right timeline"></select>
           <button onclick="runDiff()">Compare</button>
         </div>
         <div id="diffSummary" class="callout">Select two timelines to compare.</div>
         <table style="margin-top:10px">
           <thead>
-            <tr><th>Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
+            <tr><th>Tick · Key</th><th>Left</th><th>Right</th><th>Status</th></tr>
           </thead>
           <tbody id="diffBody"></tbody>
         </table>
       </div>
 
       <div id="view-explain" class="hidden">
-        <div class="toolbar-row">
+        <div class="toolbar-row" style="margin-bottom:8px">
           <span class="panel-title" style="margin:0">Constraint Causality &amp; What-If</span>
-          <select id="explainTl"></select>
-          <input id="whatIfInput" placeholder="What-If (e.g. Balance=1500@0)" style="min-width:170px" />
-          <input id="whatIfConstraint" placeholder="Constraint (e.g. Balance >= 0)" style="min-width:170px" />
+          <select id="explainTl" aria-label="Timeline to explain"></select>
+          <input id="whatIfInput" aria-label="What-if mutation" placeholder="What-If (e.g. Treasury=2000@0)" style="min-width:175px" />
+          <input id="whatIfConstraint" aria-label="What-if constraint" placeholder="Constraint (e.g. Treasury >= 200)" style="min-width:175px" />
           <button onclick="runExplain()">Explain</button>
         </div>
         <div id="explainSummary" class="callout">Select a timeline and run Explain to compute its backward temporal slice.</div>
-        <div id="explainDivergence" class="callout hidden"></div>
-        <div id="explainWhatIf" class="callout hidden"></div>
+        <div id="explainDivergence" class="callout hidden" style="margin-top:8px"></div>
+        <div id="explainWhatIf" class="callout hidden" style="margin-top:8px"></div>
         <table style="margin-top:10px">
           <thead>
             <tr><th>Tick</th><th>Reason</th><th>Branch</th><th>Mutated Keys</th></tr>
@@ -322,15 +533,15 @@
       <div id="prunedCallout" class="callout" aria-live="polite"></div>
     </section>
 
-    <section class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <aside class="inspector-pane" aria-label="State Snapshot and MerkleProof Inspector">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <h2 class="panel-title" style="margin:0">State Snapshot &amp; Diff</h2>
         <button id="copyBtn" onclick="copySnapshot()">Copy JSON</button>
       </div>
-      <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary);word-break:break-all"></div>
+      <div id="hashBar" class="mono" style="margin-bottom:10px;color:var(--text-secondary);word-break:break-all;font-size:11px"></div>
       <table>
         <thead>
-          <tr><th>Variable (click for MerkleProof)</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
+          <tr><th>Variable (click for proof)</th><th>Value</th><th>Delta (t-1 → t)</th></tr>
         </thead>
         <tbody id="stateBody"></tbody>
       </table>
@@ -340,13 +551,13 @@
           <strong style="color:var(--brand-accent)">MerkleProof Explorer</strong>
           <span id="proofBadge" class="badge"></span>
         </div>
-        <div id="proofMeta" class="mono" style="margin-bottom:6px"></div>
+        <div id="proofMeta" class="mono" style="margin-bottom:6px;font-size:11px"></div>
         <div id="proofPath"></div>
       </div>
 
-      <div id="queryOut" class="callout hidden"></div>
-    </section>
-  </main>
+      <div id="queryOut" class="query-box hidden"></div>
+    </aside>
+  </div>
 
   <script>
     let DATA = null;
@@ -355,6 +566,9 @@
     let activeTickIdx = 0;
     let selectedKey = null;
     let activeTab = 'dag';
+    let showPruned = true;
+    let showLabels = true;
+    let playTimer = null;
 
     let dagScale = 1.0;
     let dagPanX = 0;
@@ -362,12 +576,13 @@
     let isDragging = false;
     let dragStartX = 0;
     let dragStartY = 0;
+    let lastDagBounds = { w: 880, h: 440 };
 
     async function init() {
       if (window.__EMBEDDED_TRACE__) {
         DATA = {
           trace: window.__EMBEDDED_TRACE__,
-          verification: window.__EMBEDDED_VERIFY__ || { valid: true, verified_ticks: 0, mismatches: [], schema_version: window.__EMBEDDED_TRACE__.schema_version }
+          verification: window.__EMBEDDED_VERIFY__ || { valid: true, verified_ticks: 0, total_ticks: 0, mismatches: [], schema_version: window.__EMBEDDED_TRACE__.schema_version }
         };
         HEATMAP = window.__EMBEDDED_HEATMAP__ || null;
       } else {
@@ -389,11 +604,27 @@
         badge.textContent = `✕ TAMPERED (${DATA.verification.mismatches.length})`;
       }
 
+      updateTelemetry();
       populateDiffSelectors();
       populateExplainSelectors();
       setupDagInteractions();
       restoreFromHash();
       render();
+      fitDagView();
+    }
+
+    function shortHash(h) {
+      if (!h || h.length < 14) return h || '—';
+      return h.slice(0, 6) + '..' + h.slice(-4);
+    }
+
+    function updateTelemetry() {
+      const tls = DATA.trace.timelines || [];
+      const totalTicks = tls.reduce((acc, t) => acc + t.ticks.length, 0);
+      document.getElementById('statTimelines').textContent = String(tls.length);
+      document.getElementById('statTicks').textContent = `${DATA.verification.verified_ticks}/${totalTicks}`;
+      document.getElementById('statPruned').textContent = String((DATA.trace.pruned || []).length);
+      document.getElementById('statConverged').textContent = String((DATA.trace.converged || []).length);
     }
 
     function setupDagInteractions() {
@@ -404,7 +635,7 @@
         zoomDag(factor);
       }, { passive: false });
       svg.addEventListener('mousedown', (e) => {
-        if (e.target.tagName === 'circle') return;
+        if (e.target.dataset && e.target.dataset.node === '1') return;
         isDragging = true;
         dragStartX = e.clientX - dagPanX;
         dragStartY = e.clientY - dagPanY;
@@ -423,7 +654,7 @@
     }
 
     function zoomDag(factor) {
-      dagScale = Math.max(0.3, Math.min(4.0, dagScale * factor));
+      dagScale = Math.max(0.25, Math.min(4.5, dagScale * factor));
       applyDagTransform();
     }
 
@@ -434,9 +665,62 @@
       applyDagTransform();
     }
 
+    function fitDagView() {
+      const svg = document.getElementById('dagSvg');
+      const vb = svg.viewBox.baseVal;
+      const sx = vb.width / Math.max(1, lastDagBounds.w);
+      const sy = vb.height / Math.max(1, lastDagBounds.h);
+      dagScale = Math.max(0.35, Math.min(1.15, Math.min(sx, sy)));
+      dagPanX = 8;
+      dagPanY = 8;
+      applyDagTransform();
+    }
+
     function applyDagTransform() {
       const vp = document.getElementById('dagViewport');
       if (vp) vp.setAttribute('transform', `translate(${dagPanX.toFixed(1)}, ${dagPanY.toFixed(1)}) scale(${dagScale.toFixed(3)})`);
+    }
+
+    function togglePrunedEdges() {
+      showPruned = !showPruned;
+      document.getElementById('btnTogglePruned').classList.toggle('toggled-on', showPruned);
+      renderDag();
+    }
+
+    function toggleBranchLabels() {
+      showLabels = !showLabels;
+      document.getElementById('btnToggleLabels').classList.toggle('toggled-on', showLabels);
+      renderDag();
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById('playBtn');
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        btn.textContent = '▶ Play';
+        btn.classList.remove('toggled-on');
+        return;
+      }
+      btn.textContent = '⏸ Pause';
+      btn.classList.add('toggled-on');
+      playTimer = setInterval(() => {
+        if (!DATA) return;
+        const tl = DATA.trace.timelines[activeTimelineIdx];
+        if (activeTickIdx + 1 >= tl.ticks.length) {
+          activeTickIdx = 0;
+        } else {
+          activeTickIdx += 1;
+        }
+        render();
+      }, 650);
+    }
+
+    function jumpToEdge(toEnd) {
+      if (!DATA) return;
+      const tl = DATA.trace.timelines[activeTimelineIdx];
+      activeTickIdx = toEnd ? Math.max(0, tl.ticks.length - 1) : 0;
+      render();
     }
 
     function switchTab(tab) {
@@ -474,9 +758,7 @@
         const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
         if (tkIdx >= 0) activeTickIdx = tkIdx;
       }
-      if (key) {
-        selectedKey = key;
-      }
+      if (key) selectedKey = key;
     }
 
     function toggleMotion() {
@@ -491,14 +773,23 @@
       root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     }
 
+    function downloadHtml() {
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'veyl-trace-report.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     async function copySnapshot() {
       if (!DATA) return;
       const tl = DATA.trace.timelines[activeTimelineIdx];
       const tk = tl.ticks[activeTickIdx];
       const text = JSON.stringify({ timeline_id: tl.id, tick: tk.tick, root_hash: tk.root_hash, values: tk.values }, null, 2);
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
-      }
+      if (navigator.clipboard) await navigator.clipboard.writeText(text);
       const btn = document.getElementById('copyBtn');
       btn.textContent = 'Copied ●';
       setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1200);
@@ -509,6 +800,7 @@
       if (tag === 'INPUT' || tag === 'SELECT') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
       else if (e.key === 'ArrowUp' && DATA) {
         e.preventDefault();
         activeTimelineIdx = Math.max(0, activeTimelineIdx - 1);
@@ -519,10 +811,10 @@
         activeTimelineIdx = Math.min(DATA.trace.timelines.length - 1, activeTimelineIdx + 1);
         activeTickIdx = Math.min(activeTickIdx, DATA.trace.timelines[activeTimelineIdx].ticks.length - 1);
         render();
-      } else if (e.key === '1') { switchTab('dag'); }
-      else if (e.key === '2') { switchTab('heatmap'); }
-      else if (e.key === '3') { switchTab('diff'); }
-      else if (e.key === '4') { switchTab('explain'); }
+      } else if (e.key === '1') switchTab('dag');
+      else if (e.key === '2') switchTab('heatmap');
+      else if (e.key === '3') switchTab('diff');
+      else if (e.key === '4') switchTab('explain');
     });
 
     function step(delta) {
@@ -541,6 +833,55 @@
       activeTimelineIdx = tlIdx;
       activeTickIdx = tkIdx;
       render();
+    }
+
+    function openPrunedInExplain(timelineId) {
+      const sel = document.getElementById('explainTl');
+      if (sel) sel.value = String(timelineId);
+      switchTab('explain');
+    }
+
+    function renderRail() {
+      const rail = document.getElementById('timelineRail');
+      rail.innerHTML = '';
+      const q = (document.getElementById('railFilter').value || '').trim().toLowerCase();
+      const convMap = new Map();
+      (DATA.trace.converged || []).forEach(c => convMap.set(c.from, c));
+
+      DATA.trace.timelines.forEach((tl, idx) => {
+        const label = `#${String(tl.id).padStart(2, '0')}`;
+        if (q && !label.toLowerCase().includes(q) && !String(tl.id).includes(q)) return;
+        const conv = convMap.get(tl.id);
+        const btn = document.createElement('button');
+        btn.className = 'rail-item' + (idx === activeTimelineIdx ? ' active' : '') + (conv ? ' converged' : '');
+        const marker = conv ? '▲' : '●';
+        const markerColor = conv ? '#2CC7D0' : '#34D399';
+        btn.innerHTML = `
+          <div class="rail-head">
+            <span><span style="color:${markerColor}">${marker}</span> ${label}</span>
+            <span style="color:var(--text-muted);font-weight:400">t=0..${tl.max_tick}</span>
+          </div>
+          <div class="rail-sub">${conv ? `merged -> #${String(conv.into).padStart(2,'0')} @ t=${conv.at_tick}` : shortHash(tl.final_hash)}</div>
+        `;
+        btn.onclick = () => selectNode(idx, Math.min(activeTickIdx, tl.ticks.length - 1));
+        rail.appendChild(btn);
+      });
+
+      (DATA.trace.pruned || []).forEach(p => {
+        const label = `#${String(p.timeline_id).padStart(2, '0')}`;
+        if (q && !label.toLowerCase().includes(q) && !p.constraint_name.toLowerCase().includes(q)) return;
+        const btn = document.createElement('button');
+        btn.className = 'rail-item pruned';
+        btn.innerHTML = `
+          <div class="rail-head">
+            <span style="color:var(--state-error)">✕ ${label}</span>
+            <span style="color:var(--state-error);font-weight:400">t=${p.violation_tick}</span>
+          </div>
+          <div class="rail-sub">${p.constraint_name}: ${p.violation_value}</div>
+        `;
+        btn.onclick = () => openPrunedInExplain(p.timeline_id);
+        rail.appendChild(btn);
+      });
     }
 
     async function inspectKeyProof(key) {
@@ -570,18 +911,18 @@
           }
           badge.className = data.verified ? 'badge ok' : 'badge err';
           badge.textContent = data.verified ? '● VERIFIED' : '✕ INVALID';
-          meta.textContent = `Key "${key}" at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Leaf ${data.proof.leaf_hash} · Root ${data.proof.root_hash}`;
+          meta.textContent = `Key "${key}" at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Root ${shortHash(tk.root_hash)}`;
           const siblings = data.proof.siblings || [];
           pathEl.innerHTML = siblings.length === 0
             ? '<div class="proof-step">Single-leaf Merkle tree (leaf hash == root hash).</div>'
-            : siblings.map((s, idx) => `<div class="proof-step">[${idx}] ${s.position || s.side || 'sibling'}: ${s.hash}</div>`).join('');
+            : siblings.map((s, idx) => `<div class="proof-step">[${idx}] bit=${s[1]} ${s[0] ? 'R' : 'L'}: 0x${Array.from(s[2] || []).map(b => b.toString(16).padStart(2,'0')).join('')}</div>`).join('');
           return;
         } catch (_) {}
       }
 
       badge.className = DATA.verification.valid ? 'badge ok' : 'badge err';
       badge.textContent = DATA.verification.valid ? '● VERIFIED (embedded)' : '✕ TAMPERED';
-      meta.textContent = `Key "${key}" = ${formatVal(tk.values[key])} at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Tick Root ${tk.root_hash}`;
+      meta.textContent = `Key "${key}" = ${formatVal(tk.values[key])} at #${String(tl.id).padStart(2,'0')} t=${tk.tick} · Root ${tk.root_hash}`;
       pathEl.innerHTML = '<div class="proof-step">Offline bundle mode: full tick BLAKE3 Merkle root verified at load time.</div>';
     }
 
@@ -595,22 +936,38 @@
         try {
           const res = await fetch('/api/query?q=' + encodeURIComponent(q));
           const data = await res.json();
-          box.textContent = `Query "${data.query}": ${data.count} hit(s) — ` +
-            data.hits.slice(0, 5).map(h => `${h.marker} #${String(h.timeline_id).padStart(2,'0')} t=${h.tick} (${h.summary})`).join(' | ');
+          box.innerHTML = `<div style="margin-bottom:6px;color:var(--brand-accent)"><strong>Query "${data.query}"</strong>: ${data.count} hit(s)</div>` +
+            (data.hits || []).slice(0, 12).map(h =>
+              `<div class="query-hit" onclick="jumpToTlTick(${h.timeline_id}, ${h.tick})">${h.marker} #${String(h.timeline_id).padStart(2,'0')} t=${h.tick} · ${h.summary}</div>`
+            ).join('');
           return;
         } catch (_) {}
       }
+
       const lower = q.toLowerCase();
       const hits = [];
       DATA.trace.timelines.forEach(tl => {
         tl.ticks.forEach(tk => {
           const hay = JSON.stringify(tk.values).toLowerCase();
           if (hay.includes(lower) || (`#${tl.id}`).includes(lower)) {
-            hits.push(`● #${String(tl.id).padStart(2,'0')} t=${tk.tick}`);
+            hits.push({ tl: tl.id, tick: tk.tick });
           }
         });
       });
-      box.textContent = `Offline filter "${q}": ${hits.length} hit(s) — ${hits.slice(0, 6).join(' | ')}`;
+      box.innerHTML = `<div style="margin-bottom:6px;color:var(--brand-accent)"><strong>Offline filter "${q}"</strong>: ${hits.length} hit(s)</div>` +
+        hits.slice(0, 12).map(h =>
+          `<div class="query-hit" onclick="jumpToTlTick(${h.tl}, ${h.tick})">● #${String(h.tl).padStart(2,'0')} t=${h.tick}</div>`
+        ).join('');
+    }
+
+    function jumpToTlTick(tlId, tick) {
+      const tlIdx = DATA.trace.timelines.findIndex(t => t.id === tlId);
+      if (tlIdx >= 0) {
+        const tkIdx = DATA.trace.timelines[tlIdx].ticks.findIndex(tk => tk.tick === tick);
+        selectNode(tlIdx, tkIdx >= 0 ? tkIdx : 0);
+      } else {
+        openPrunedInExplain(tlId);
+      }
     }
 
     function populateDiffSelectors() {
@@ -660,7 +1017,7 @@
             : (report.key_diffs && report.key_diffs.length > 0
               ? [{ tick: report.first_diverging_tick ?? 0, key_diffs: report.key_diffs }]
               : []);
-          ticks.slice(0, 40).forEach(dt => {
+          ticks.slice(0, 50).forEach(dt => {
             (dt.key_diffs || []).forEach(kd => {
               const tr = document.createElement('tr');
               tr.innerHTML = `<td>t=${dt.tick} · ${kd.state}</td><td>${formatVal(kd.before)}</td><td>${formatVal(kd.after)}</td><td class="delta">▲ CHANGED</td>`;
@@ -768,7 +1125,7 @@
         summary.textContent = `✕ PRUNED #${String(tlId).padStart(2,'0')} @ t=${pruned.violation_tick}: ${pruned.constraint_name} (${pruned.violation_value})`;
       } else {
         summary.className = 'callout ok';
-        summary.textContent = `● ACTIVE #${String(tlId).padStart(2,'0')} (open via \`veyl-trace serve\` or \`veyl-trace explain\` for live what-if replay).`;
+        summary.textContent = `● ACTIVE #${String(tlId).padStart(2,'0')} (open via veyl-trace serve or veyl-trace explain for live what-if replay).`;
       }
     }
 
@@ -808,11 +1165,19 @@
       });
     }
 
+    function valueKind(v) {
+      if (v === null || v === undefined) return 'Unit';
+      if (typeof v !== 'object') return typeof v;
+      return Object.keys(v)[0] || 'Val';
+    }
+
     function formatVal(v) {
       if (v === null || v === undefined) return '∅';
       if (typeof v !== 'object') return String(v);
       const k = Object.keys(v)[0];
-      return k === 'Unit' ? '()' : String(v[k]);
+      if (k === 'Unit') return '()';
+      if (typeof v[k] === 'object') return JSON.stringify(v[k]);
+      return String(v[k]);
     }
 
     function renderStateTableOnly() {
@@ -823,12 +1188,13 @@
       tbody.innerHTML = '';
       for (const [k, v] of Object.entries(tk.values)) {
         const curStr = formatVal(v);
+        const kind = valueKind(v);
         const prevStr = prev && prev.values[k] !== undefined ? formatVal(prev.values[k]) : '∅';
         const changed = prev ? curStr !== prevStr : false;
         const tr = document.createElement('tr');
         tr.className = 'clickable-row' + (selectedKey === k ? ' selected-row' : '');
         tr.onclick = () => inspectKeyProof(k);
-        tr.innerHTML = `<td>${k}</td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
+        tr.innerHTML = `<td>${k}<span class="type-pill">${kind}</span></td><td>${curStr}</td><td class="${changed ? 'delta' : ''}">${changed ? prevStr + ' → ' + curStr : ''}</td>`;
         tbody.appendChild(tr);
       }
     }
@@ -841,7 +1207,9 @@
       slider.value = activeTickIdx;
       document.getElementById('cursorLabel').textContent = `#${String(tl.id).padStart(2,'0')} t=${tk.tick}`;
       document.getElementById('hashBar').textContent = `Merkle Root: ${tk.root_hash}`;
+      document.getElementById('statActiveHash').textContent = shortHash(tk.root_hash);
       updateUrlHash();
+      renderRail();
       renderStateTableOnly();
       if (selectedKey && tk.values[selectedKey] !== undefined) {
         inspectKeyProof(selectedKey);
@@ -861,6 +1229,29 @@
       if (activeTab === 'heatmap') renderHeatmap();
     }
 
+    function showTooltip(evt, html) {
+      const tip = document.getElementById('dagTooltip');
+      const shell = document.querySelector('.dag-shell').getBoundingClientRect();
+      tip.innerHTML = html;
+      tip.classList.remove('hidden');
+      const left = Math.min(shell.width - 260, Math.max(8, evt.clientX - shell.left + 12));
+      const top = Math.min(shell.height - 90, Math.max(8, evt.clientY - shell.top + 12));
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hideTooltip() {
+      document.getElementById('dagTooltip').classList.add('hidden');
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
     function renderDag() {
       const vp = document.getElementById('dagViewport');
       vp.innerHTML = '';
@@ -875,72 +1266,209 @@
         indexedTls = indexedTls.slice(0, limitVal);
       }
 
-      const rowH = Math.max(28, Math.floor(230 / Math.max(1, indexedTls.length)));
+      const prunedList = showPruned ? (DATA.trace.pruned || []) : [];
+      const rowGap = 54;
+      const colGap = 132;
+      const startX = 96;
+      const startY = 48;
+      const maxTick = Math.max(1, ...indexedTls.map(i => i.tl.max_tick), ...prunedList.map(p => p.violation_tick));
+      const totalRows = indexedTls.length + (prunedList.length > 0 ? Math.min(prunedList.length, 10) : 0);
+      lastDagBounds = { w: startX + maxTick * colGap + 190, h: startY + totalRows * rowGap + 44 };
+
+      // Vertical tick ruler & active playhead
+      const activeTk = DATA.trace.timelines[activeTimelineIdx].ticks[activeTickIdx];
+      for (let t = 0; t <= maxTick; t++) {
+        const x = startX + t * colGap;
+        const isPlayhead = activeTk && activeTk.tick === t;
+        vp.appendChild(svgEl('line', {
+          x1: x, y1: 18, x2: x, y2: startY + Math.max(1, totalRows) * rowGap,
+          stroke: isPlayhead ? '#E5A93C' : 'var(--border-hairline)',
+          'stroke-width': isPlayhead ? 1.5 : 1,
+          'stroke-dasharray': isPlayhead ? '4 2' : '2 4'
+        }));
+        const lbl = svgEl('text', {
+          x: x, y: 14, 'text-anchor': 'middle',
+          fill: isPlayhead ? '#E5A93C' : '#5E667A',
+          'font-family': 'JetBrains Mono, monospace', 'font-size': 11, 'font-weight': isPlayhead ? 700 : 400
+        });
+        lbl.textContent = `t=${t}`;
+        vp.appendChild(lbl);
+      }
+
       const posMap = new Map();
+      const convIntoSet = new Set((DATA.trace.converged || []).map(c => c.from));
+
+      // Detect prefix parent timeline for bifurcation curves
+      const parentInfo = new Map();
+      indexedTls.forEach(({ tl }, r) => {
+        if (r === 0) return;
+        let bestParent = null;
+        let bestForkIdx = 0;
+        for (let p = 0; p < r; p++) {
+          const ptl = indexedTls[p].tl;
+          let common = 0;
+          const lim = Math.min(tl.ticks.length, ptl.ticks.length);
+          while (common < lim && tl.ticks[common].root_hash === ptl.ticks[common].root_hash) {
+            common++;
+          }
+          if (common > bestForkIdx) {
+            bestForkIdx = common;
+            bestParent = p;
+          }
+        }
+        if (bestParent !== null && bestForkIdx > 0 && bestForkIdx < tl.ticks.length) {
+          parentInfo.set(tl.id, { parentRow: bestParent, forkIdx: bestForkIdx });
+        }
+      });
 
       indexedTls.forEach(({ tl, idx: origIdx }, r) => {
-        const y = 32 + r * rowH;
+        const y = startY + r * rowGap;
         const isRowActive = origIdx === activeTimelineIdx;
-        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        label.setAttribute('x', 12);
-        label.setAttribute('y', y + 4);
-        label.setAttribute('fill', isRowActive ? '#E5A93C' : '#9BA3B5');
-        label.setAttribute('font-family', 'JetBrains Mono, monospace');
-        label.setAttribute('font-size', '11');
-        label.textContent = `#${String(tl.id).padStart(2,'0')}`;
-        vp.appendChild(label);
+        const isConv = convIntoSet.has(tl.id);
+
+        const rowLabel = svgEl('text', {
+          x: 12, y: y + 4,
+          fill: isRowActive ? '#E5A93C' : (isConv ? '#2CC7D0' : '#9BA3B5'),
+          'font-family': 'JetBrains Mono, monospace', 'font-size': 11, 'font-weight': isRowActive ? 700 : 500
+        });
+        rowLabel.textContent = `${isConv ? '▲' : '●'} #${String(tl.id).padStart(2,'0')}`;
+        rowLabel.style.cursor = 'pointer';
+        rowLabel.onclick = () => selectNode(origIdx, Math.min(activeTickIdx, tl.ticks.length - 1));
+        vp.appendChild(rowLabel);
+
+        const pInfo = parentInfo.get(tl.id);
 
         tl.ticks.forEach((tk, c) => {
-          const x = 70 + c * 110 + r * 14;
-          posMap.set(`${tl.id}:${tk.tick}`, { x, y });
+          const x = startX + tk.tick * colGap;
+          posMap.set(`${tl.id}:${tk.tick}`, { x, y, tk });
+
           if (c > 0) {
-            const px = 70 + (c - 1) * 110 + r * 14;
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-            line.setAttribute('x1', px);
-            line.setAttribute('y1', y);
-            line.setAttribute('x2', x);
-            line.setAttribute('y2', y);
-            line.setAttribute('stroke', isRowActive ? '#E5A93C' : '#232A3B');
-            line.setAttribute('stroke-width', isRowActive ? '2' : '1');
-            vp.appendChild(line);
+            const prevTk = tl.ticks[c - 1];
+            let px = startX + prevTk.tick * colGap;
+            let py = y;
+            let isForkEdge = false;
+            if (pInfo && c === pInfo.forkIdx) {
+              py = startY + pInfo.parentRow * rowGap;
+              isForkEdge = true;
+            }
+            const strokeColor = isRowActive ? '#E5A93C' : (isConv ? '#2CC7D0' : '#4A556E');
+            if (isForkEdge) {
+              const cx1 = px + (x - px) * 0.45;
+              const cx2 = px + (x - px) * 0.55;
+              vp.appendChild(svgEl('path', {
+                d: `M ${px} ${py} C ${cx1} ${py}, ${cx2} ${y}, ${x} ${y}`,
+                fill: 'none', stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.6
+              }));
+            } else {
+              vp.appendChild(svgEl('line', {
+                x1: px, y1: py, x2: x, y2: y,
+                stroke: strokeColor, 'stroke-width': isRowActive ? 2.4 : 1.5
+              }));
+            }
+
+            if (showLabels && tk.branch_event) {
+              const midX = (px + x) / 2;
+              const midY = (py + y) / 2 - 7;
+              const arm = tk.branch_event.arm_kind === 'commit' ? 'commit' : 'revert';
+              const tag = svgEl('text', {
+                x: midX, y: midY, 'text-anchor': 'middle',
+                fill: tk.branch_event.arm_kind === 'commit' ? '#34D399' : '#9BA3B5',
+                'font-family': 'JetBrains Mono, monospace', 'font-size': 9.5
+              });
+              tag.textContent = `${tk.branch_event.branch_name} (${arm})`;
+              vp.appendChild(tag);
+            }
           }
-          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          circle.setAttribute('cx', x);
-          circle.setAttribute('cy', y);
-          circle.setAttribute('r', (isRowActive && c === activeTickIdx) ? '7' : '5');
-          circle.setAttribute('fill', (isRowActive && c === activeTickIdx) ? '#E5A93C' : '#34D399');
-          circle.style.cursor = 'pointer';
-          circle.addEventListener('click', () => selectNode(origIdx, c));
-          vp.appendChild(circle);
         });
       });
 
+      // Draw nodes on top of edges
+      indexedTls.forEach(({ tl, idx: origIdx }, r) => {
+        const y = startY + r * rowGap;
+        const isRowActive = origIdx === activeTimelineIdx;
+        tl.ticks.forEach((tk, c) => {
+          const x = startX + tk.tick * colGap;
+          const isCurrent = isRowActive && c === activeTickIdx;
+          if (isCurrent) {
+            vp.appendChild(svgEl('circle', {
+              cx: x, cy: y, r: 12, fill: 'rgba(229, 169, 60, 0.16)', stroke: '#E5A93C', 'stroke-width': 1.2
+            }));
+          }
+          const node = svgEl('circle', {
+            cx: x, cy: y, r: isCurrent ? 7 : 5.5,
+            fill: isCurrent ? '#E5A93C' : '#34D399',
+            stroke: '#0A0C10', 'stroke-width': 1.5,
+            'data-node': '1'
+          });
+          node.style.cursor = 'pointer';
+          node.addEventListener('click', () => selectNode(origIdx, c));
+          node.addEventListener('mousemove', (e) => {
+            const vals = Object.entries(tk.values).map(([k, v]) => `${k}=${formatVal(v)}`).join(', ');
+            const br = tk.branch_event ? `<br/>branch: ${tk.branch_event.branch_name} (${tk.branch_event.arm_kind})` : '';
+            showTooltip(e, `<strong>● #${String(tl.id).padStart(2,'0')} @ t=${tk.tick}</strong><br/>${vals}${br}<br/>hash: ${shortHash(tk.root_hash)}`);
+          });
+          node.addEventListener('mouseleave', hideTooltip);
+          vp.appendChild(node);
+        });
+      });
+
+      // Convergence arcs (▲)
       (DATA.trace.converged || []).forEach(conv => {
         const from = posMap.get(`${conv.from}:${conv.at_tick}`);
         const into = posMap.get(`${conv.into}:${conv.at_tick}`);
         if (from && into) {
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          path.setAttribute('x1', from.x);
-          path.setAttribute('y1', from.y);
-          path.setAttribute('x2', into.x);
-          path.setAttribute('y2', into.y);
-          path.setAttribute('stroke', '#2CC7D0');
-          path.setAttribute('stroke-dasharray', '4 3');
-          path.setAttribute('stroke-width', '1.5');
-          vp.appendChild(path);
+          const arcX = Math.max(from.x, into.x) + 34;
+          const midY = (from.y + into.y) / 2;
+          vp.appendChild(svgEl('path', {
+            d: `M ${from.x} ${from.y} Q ${arcX} ${midY} ${into.x} ${into.y}`,
+            fill: 'none', stroke: '#2CC7D0', 'stroke-dasharray': '5 3', 'stroke-width': 2,
+            'marker-end': 'url(#arrowConverge)'
+          }));
+          if (showLabels) {
+            const lbl = svgEl('text', {
+              x: arcX - 8, y: midY + 3, fill: '#2CC7D0',
+              'font-family': 'JetBrains Mono, monospace', 'font-size': 10, 'font-weight': 600
+            });
+            lbl.textContent = '▲ converge';
+            vp.appendChild(lbl);
+          }
         }
       });
 
-      (DATA.trace.pruned || []).forEach((p, idx) => {
-        const py = 32 + (indexedTls.length + idx) * Math.min(26, rowH);
-        const px = 70 + p.violation_tick * 110;
-        const mark = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        mark.setAttribute('x', px - 4);
-        mark.setAttribute('y', Math.min(295, py + 4));
-        mark.setAttribute('fill', '#F45B69');
-        mark.setAttribute('font-family', 'JetBrains Mono, monospace');
-        mark.setAttribute('font-size', '11');
-        mark.textContent = `✕ #${String(p.timeline_id).padStart(2,'0')} (${p.constraint_name})`;
+      // Pruned branch arms (✕) anchored to nearest surviving parent at violation_tick - 1
+      prunedList.forEach((p, idx) => {
+        const py = startY + (indexedTls.length + idx) * rowGap;
+        const px = startX + p.violation_tick * colGap;
+        const anchorTick = Math.max(0, p.violation_tick - 1);
+        const anchor = posMap.get(`${DATA.trace.timelines[0]?.id}:${anchorTick}`) || {
+          x: startX + anchorTick * colGap,
+          y: startY
+        };
+        const cx1 = anchor.x + (px - anchor.x) * 0.45;
+        const cx2 = anchor.x + (px - anchor.x) * 0.55;
+        vp.appendChild(svgEl('path', {
+          d: `M ${anchor.x} ${anchor.y} C ${cx1} ${anchor.y}, ${cx2} ${py}, ${px} ${py}`,
+          fill: 'none', stroke: '#F45B69', 'stroke-dasharray': '4 3', 'stroke-width': 1.6
+        }));
+
+        const pNode = svgEl('circle', {
+          cx: px, cy: py, r: 6, fill: '#F45B69', stroke: '#0A0C10', 'stroke-width': 1.5, 'data-node': '1'
+        });
+        pNode.style.cursor = 'pointer';
+        pNode.addEventListener('click', () => openPrunedInExplain(p.timeline_id));
+        pNode.addEventListener('mousemove', (e) => {
+          showTooltip(e, `<strong style="color:#F45B69">✕ PRUNED #${String(p.timeline_id).padStart(2,'0')} @ t=${p.violation_tick}</strong><br/>constraint: ${p.constraint_name}<br/>witness: ${p.violation_value}<br/><em>Click to open Causality & Explain</em>`);
+        });
+        pNode.addEventListener('mouseleave', hideTooltip);
+        vp.appendChild(pNode);
+
+        const mark = svgEl('text', {
+          x: px + 11, y: py + 4, fill: '#F45B69',
+          'font-family': 'JetBrains Mono, monospace', 'font-size': 11, 'font-weight': 600
+        });
+        mark.textContent = `✕ #${String(p.timeline_id).padStart(2,'0')} · ${p.constraint_name} (${p.violation_value})`;
+        mark.style.cursor = 'pointer';
+        mark.addEventListener('click', () => openPrunedInExplain(p.timeline_id));
         vp.appendChild(mark);
       });
 
