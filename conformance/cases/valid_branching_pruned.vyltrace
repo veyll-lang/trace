@@ -1,0 +1,315 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "d:\\Projects\\veyll-lang\\veyll\\examples\\ledger.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 9,
+      "max_tick": 3,
+      "final_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x43b15887e45fe62522b9748642ea942c26d73c9a9964ff6cff5ea38be88026a3",
+          "values": {
+            "Balance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "max_tick": 3,
+      "final_hash": "0x43b15887e45fe62522b9748642ea942c26d73c9a9964ff6cff5ea38be88026a3",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x43b15887e45fe62522b9748642ea942c26d73c9a9964ff6cff5ea38be88026a3",
+          "values": {
+            "Balance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0x43b15887e45fe62522b9748642ea942c26d73c9a9964ff6cff5ea38be88026a3",
+          "values": {
+            "Balance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x43b15887e45fe62522b9748642ea942c26d73c9a9964ff6cff5ea38be88026a3",
+          "values": {
+            "Balance": {
+              "Int": 600
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "max_tick": 3,
+      "final_hash": "0x95f1be6b00d075bc644e5c3559a688856645718a2c6155e4ec9adada0c8dbb77",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xcd9eaa4970e15daf54dab6082a9df2419e41e47aab013c75bc45f0bd3504928a",
+          "values": {
+            "Balance": {
+              "Int": 1400
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0x95f1be6b00d075bc644e5c3559a688856645718a2c6155e4ec9adada0c8dbb77",
+          "values": {
+            "Balance": {
+              "Int": 200
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "max_tick": 3,
+      "final_hash": "0xcd9eaa4970e15daf54dab6082a9df2419e41e47aab013c75bc45f0bd3504928a",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xcd9eaa4970e15daf54dab6082a9df2419e41e47aab013c75bc45f0bd3504928a",
+          "values": {
+            "Balance": {
+              "Int": 1400
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "commit"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xcd9eaa4970e15daf54dab6082a9df2419e41e47aab013c75bc45f0bd3504928a",
+          "values": {
+            "Balance": {
+              "Int": 1400
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "max_tick": 3,
+      "final_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 2,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "deposit",
+            "arm_kind": "revert"
+          }
+        },
+        {
+          "tick": 3,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": {
+            "branch_name": "settle",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [
+    {
+      "timeline_id": 8,
+      "constraint_name": "NonNeg",
+      "violation_tick": 3,
+      "violation_value": "Balance=-200"
+    },
+    {
+      "timeline_id": 10,
+      "constraint_name": "NonNeg",
+      "violation_tick": 3,
+      "violation_value": "Balance=-600"
+    },
+    {
+      "timeline_id": 14,
+      "constraint_name": "NonNeg",
+      "violation_tick": 3,
+      "violation_value": "Balance=-200"
+    }
+  ],
+  "converged": [
+    {
+      "from": 15,
+      "into": 9,
+      "at_tick": 3,
+      "state_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0"
+    }
+  ]
+}

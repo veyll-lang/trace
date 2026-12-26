@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "conformance/invalid_float_mode.vyl",
+  "canonical_float_mode": "raw",
+  "timelines": [
+    {
+      "id": 1,
+      "max_tick": 0,
+      "final_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0xedc5696f46a2a5369e0a4d59e444ede589a397c6b87cc603d27d4c0d400b27e0",
+          "values": {
+            "Balance": {
+              "Int": 1000
+            }
+          },
+          "branch_event": null
+        }
+      ]
+    }
+  ],
+  "pruned": [],
+  "converged": []
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "cases": [
+    {
+      "file": "cases/valid_minimal.vyltrace",
+      "expect_valid": true,
+      "expect_strict_valid": true,
+      "description": "Minimal v1.0.0 bundle with canonicalized -0.0 float"
+    },
+    {
+      "file": "cases/valid_branching_pruned.vyltrace",
+      "expect_valid": true,
+      "expect_strict_valid": true,
+      "description": "Branching timelines with branch_event, pruned, and converged metadata"
+    },
+    {
+      "file": "cases/legacy_0_3_0.vyltrace",
+      "expect_valid": true,
+      "expect_strict_valid": false,
+      "description": "Legacy 0.3.0 schema valid in default mode and rejected in --strict mode"
+    },
+    {
+      "file": "cases/invalid_tampered_root.vyltrace",
+      "expect_valid": false,
+      "expect_strict_valid": false,
+      "description": "Tampered state value fails BLAKE3 Merkle root verification"
+    },
+    {
+      "file": "cases/invalid_schema_version.vyltrace",
+      "expect_valid": false,
+      "expect_strict_valid": false,
+      "description": "Unsupported schema_version 9.9.9 fails verification"
+    },
+    {
+      "file": "cases/invalid_float_mode.vyltrace",
+      "expect_valid": false,
+      "expect_strict_valid": false,
+      "description": "Non-canonical float mode fails verification"
+    }
+  ]
+}
