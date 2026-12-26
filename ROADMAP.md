@@ -20,8 +20,8 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 | **0.5.0** | Completed | Advanced Ratatui TUI workbench (side-by-side timeline diff, composite value tree, constraint-plane matrix, bookmarks) |
 | **0.6.0** | Completed | Interactive Web Inspector upgrade (zoom/pan 1:2-slope DAG for 1,000+ timelines, mutation heatmap, `MerkleProof` explorer, HTML export) |
 | **0.7.0** | Completed | Backward temporal slicing, constraint causality analysis, minimal divergence root-cause, SMT counterexample witness viewer |
-| **0.8.0** | Next | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
-| **0.9.0** | Planned | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
+| **0.8.0** | Completed | Standalone `MerkleProof` CLI (`prove`/`verify-proof`), tamper-evident audit bundles, `criterion` $O(1)$ benchmarks, `cargo-fuzz` targets |
+| **0.9.0** | Next | Release candidate, parser/DAP/HTTP security audit, WCAG 2.1 AA audit, signed Tier-1 binaries, shell completions & man pages |
 | **1.0.0** | Planned | Production GA, frozen CLI/JSON/DAP contracts, `.vyltrace` v1.0.0 stability guarantee, SemVer commitment, 18-month LTS |
 
 ---
@@ -92,13 +92,13 @@ This roadmap defines the release progression for **Veyll Trace** (`veyl-trace`, 
 - [x] **Exportable Violation Report:** `veyl-trace explain <file.vyltrace> --timeline <id> --tick <t>` outputting a concise Markdown/JSON root-cause summary suitable for CI comments
 - [x] **SMT Counterexample Witness Integration:** Surface solver counterexample witnesses and parameter bounds alongside concrete tick snapshots
 
-### 0.8.0 — Cryptographic Proofs, Fuzzing & Performance Benchmarks
+### 0.8.0 — Cryptographic Proofs, Fuzzing & Performance Benchmarks (Completed)
 
-- [ ] **Standalone Proof CLI:** `veyl-trace prove <file.vyltrace> --timeline <id> --tick <t> --key <var>` and `veyl-trace verify-proof` for portable cryptographic state attestations
-- [ ] **Batch Proof Verification:** `veyl-trace verify-proof --dir ./proofs/` for CI pipelines auditing multiple attestations at once
-- [ ] **Tamper-Evident Audit Bundles:** Signed/checksummed verification summary receipts for regulated/financial `.vyltrace` archives
-- [ ] **Cross-Platform Determinism Test Matrix:** CI job verifying identical BLAKE3 Merkle roots and `.vyltrace` hashes across `x86_64` Linux, `aarch64` macOS, and Windows
-- [ ] **Performance & Fuzzing Gates:** `criterion` benchmarks enforcing $O(1)$ cursor step latency and `cargo-fuzz` targets for `.vyltrace` JSON, temporal query parser, NDJSON ingestor, and DAP framing
+- [x] **Standalone Proof CLI:** `veyl-trace prove <file.vyltrace> --timeline <id> --tick <t> --key <var>` and `veyl-trace verify-proof` for portable cryptographic state attestations
+- [x] **Batch Proof Verification:** `veyl-trace verify-proof --dir ./proofs/` for CI pipelines auditing multiple attestations at once
+- [x] **Tamper-Evident Audit Bundles:** Signed/checksummed verification summary receipts for regulated/financial `.vyltrace` archives
+- [x] **Cross-Platform Determinism Test Matrix:** CI job verifying identical BLAKE3 Merkle roots and `.vyltrace` hashes across `x86_64` Linux, `aarch64` macOS, and Windows
+- [x] **Performance & Fuzzing Gates:** `criterion` benchmarks enforcing $O(1)$ cursor step latency and `cargo-fuzz` targets for `.vyltrace` JSON, temporal query parser, NDJSON ingestor, and DAP framing
 
 ### 0.9.0 — Release Candidate, Security & WCAG 2.1 AA Audits
 

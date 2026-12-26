@@ -5,6 +5,14 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- `trace-core::audit`: Added `ProofAttestation`, `verify_proof_attestation`, `verify_proof_directory`, `AuditReceipt`, and `verify_audit_receipt` for portable cryptographic proofs and tamper-evident audit receipts.
+- `veyl-trace`: Added `prove`, `verify-proof` (single & `--dir` batch), and `audit` (generate & `--verify`) subcommands.
+- `trace-core` & `fuzz`: Added `criterion` cursor/Merkle benchmarks (`cursor_bench.rs`) and 4 `cargo-fuzz` targets (`fuzz_vyltrace_json`, `fuzz_query_parser`, `fuzz_ndjson_ingestor`, `fuzz_dap_framing`).
+- CI: Added `benchmarks-build`, `cross-platform-determinism`, and `compare-determinism` jobs in `.github/workflows/ci.yml`.
+
 ## [0.7.4] - 2026-12-26
 
 ### Added

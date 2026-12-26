@@ -168,6 +168,53 @@ jobs:
           ./target/release/veyl-trace export --format markdown fixtures/ledger.vyltrace > /tmp/m2.md
           diff -u /tmp/m1.md /tmp/m2.md
 
+  benchmarks-build:
+    name: Criterion Benchmarks Build
+    needs: [unit-tests, clippy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo bench --no-run -p trace-core
+
+  cross-platform-determinism:
+    name: Cross-Platform Audit (${{ matrix.os }})
+    needs: [unit-tests, clippy]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest deferred until v2.0.0
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --bin veyl-trace
+      - shell: bash
+        run: |
+          mkdir -p audit-out
+          ./target/release/veyl-trace audit -o "audit-out/ledger-${{ matrix.os }}.json" fixtures/ledger.vyltrace
+          ./target/release/veyl-trace audit -o "audit-out/dc-${{ matrix.os }}.json" fixtures/distributed_commit.vyltrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ matrix.os }}
+          path: audit-out/
+
+  compare-determinism:
+    name: Compare Cross-Platform Audit Hashes
+    needs: [cross-platform-determinism]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-audits
+      - shell: bash
+        run: |
+          diff -u all-audits/audit-ubuntu-latest/ledger-ubuntu-latest.json all-audits/audit-windows-latest/ledger-windows-latest.json
+          diff -u all-audits/audit-ubuntu-latest/dc-ubuntu-latest.json all-audits/audit-windows-latest/dc-windows-latest.json
+
   # ── Stage 4: Branch-Protection Convergence Gate ──────────────────────────
   ci-gate:
     name: CI Gate
@@ -180,13 +227,15 @@ jobs:
       - fixtures-and-compression
       - dap-and-exporters
       - determinism-gate
+      - benchmarks-build
+      - compare-determinism
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check all upstream jobs succeeded
         shell: bash
         run: |
-          for res in "${{ needs.format.result }}" "${{ needs.clippy.result }}" "${{ needs.safety-and-offline-audit.result }}" "${{ needs.unit-tests.result }}" "${{ needs.integration-tests.result }}" "${{ needs.fixtures-and-compression.result }}" "${{ needs.dap-and-exporters.result }}" "${{ needs.determinism-gate.result }}"; do
+          for res in "${{ needs.format.result }}" "${{ needs.clippy.result }}" "${{ needs.safety-and-offline-audit.result }}" "${{ needs.unit-tests.result }}" "${{ needs.integration-tests.result }}" "${{ needs.fixtures-and-compression.result }}" "${{ needs.dap-and-exporters.result }}" "${{ needs.determinism-gate.result }}" "${{ needs.benchmarks-build.result }}" "${{ needs.compare-determinism.result }}"; do
             if [ "$res" != "success" ]; then
               echo "Upstream job failed or was cancelled (status: $res)"
               exit 1

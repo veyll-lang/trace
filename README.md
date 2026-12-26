@@ -63,6 +63,13 @@ veyl-trace export --format html -o report.html fixtures/ledger.vyltrace
 # Explain a pruned timeline with backward slicing, witnesses, and counterfactual what-if
 veyl-trace explain --timeline 8 --what-if Balance=1500@0 --constraint "Balance >= 0" --format markdown fixtures/ledger.vyltrace
 
+# Generate & batch-verify portable MerkleProof attestations and tamper-evident audit receipts
+veyl-trace prove --timeline 9 --tick 1 --key Balance -o balance.vylproof fixtures/ledger.vyltrace
+veyl-trace verify-proof --trace fixtures/ledger.vyltrace balance.vylproof
+veyl-trace verify-proof --dir ./proofs/
+veyl-trace audit -o ledger.audit.json fixtures/ledger.vyltrace
+veyl-trace audit --verify ledger.audit.json fixtures/ledger.vyltrace
+
 # Build O(log T) binary checkpoint index and compress to .vyltrace.zst
 veyl-trace index fixtures/ledger.vyltrace
 veyl-trace inspect --indexed --timeline 9 --tick 1 fixtures/ledger.vyltrace
