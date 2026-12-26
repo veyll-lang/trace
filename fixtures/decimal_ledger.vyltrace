@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0.0",
+  "source_file": "..\\veyll\\examples\\decimal_ledger.vyl",
+  "canonical_float_mode": "ieee754-canonical",
+  "timelines": [
+    {
+      "id": 2,
+      "max_tick": 1,
+      "final_hash": "0x4bc9d7750c5559cceda9042b5b820655ec3769a53172ffdad7fd8c4e65989013",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x38034a114914697d716ca00ae33eca8a67236326219ee78bd3d8ba858fb14601",
+          "values": {
+            "EscrowCents": {
+              "Int": 0
+            },
+            "TreasuryCents": {
+              "Int": 10000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x4bc9d7750c5559cceda9042b5b820655ec3769a53172ffdad7fd8c4e65989013",
+          "values": {
+            "EscrowCents": {
+              "Int": 2500
+            },
+            "TreasuryCents": {
+              "Int": 7500
+            }
+          },
+          "branch_event": {
+            "branch_name": "transfer_to_escrow",
+            "arm_kind": "commit"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "max_tick": 1,
+      "final_hash": "0x38034a114914697d716ca00ae33eca8a67236326219ee78bd3d8ba858fb14601",
+      "ticks": [
+        {
+          "tick": 0,
+          "root_hash": "0x38034a114914697d716ca00ae33eca8a67236326219ee78bd3d8ba858fb14601",
+          "values": {
+            "EscrowCents": {
+              "Int": 0
+            },
+            "TreasuryCents": {
+              "Int": 10000
+            }
+          },
+          "branch_event": null
+        },
+        {
+          "tick": 1,
+          "root_hash": "0x38034a114914697d716ca00ae33eca8a67236326219ee78bd3d8ba858fb14601",
+          "values": {
+            "EscrowCents": {
+              "Int": 0
+            },
+            "TreasuryCents": {
+              "Int": 10000
+            }
+          },
+          "branch_event": {
+            "branch_name": "transfer_to_escrow",
+            "arm_kind": "revert"
+          }
+        }
+      ]
+    }
+  ],
+  "pruned": [],
+  "converged": []
+}

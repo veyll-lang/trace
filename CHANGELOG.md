@@ -5,6 +5,11 @@ All notable changes to `veyll-lang/trace` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4] - 2026-12-26
+
+### Added
+- Generated `fixtures/decimal_ledger.vyltrace` from `veyll/examples/decimal_ledger.vyl` and added end-to-end integration tests for strict verification, `is_initial`/`has_branch` queries, and deterministic HTML export.
+
 ## [0.6.3] - 2026-12-26
 
 ### Added

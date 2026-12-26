@@ -434,3 +434,46 @@ fn test_cli_v060_html_export_offline_and_deterministic() {
     assert!(!stripped.contains("http://"));
     assert!(!stripped.contains("https://"));
 }
+
+#[test]
+fn test_cli_v064_decimal_ledger_and_patch_features() {
+    let ver = Command::new(bin_path())
+        .args(["verify", "--strict", "--json"])
+        .arg(fixture("decimal_ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(ver.status.success());
+    let vv: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(vv["valid"], json!(true));
+
+    let q_init = Command::new(bin_path())
+        .args(["query", "--json", "where is_initial"])
+        .arg(fixture("decimal_ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(q_init.status.success());
+    let qi: Value = serde_json::from_slice(&q_init.stdout).unwrap();
+    assert_eq!(qi["count"], json!(2));
+
+    let q_branch = Command::new(bin_path())
+        .args(["query", "--json", "where has_branch"])
+        .arg(fixture("decimal_ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(q_branch.status.success());
+    let qb: Value = serde_json::from_slice(&q_branch.stdout).unwrap();
+    assert!(qb["count"].is_u64());
+
+    let html_a = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("decimal_ledger.vyltrace"))
+        .output()
+        .unwrap();
+    let html_b = Command::new(bin_path())
+        .args(["export", "--format", "html"])
+        .arg(fixture("decimal_ledger.vyltrace"))
+        .output()
+        .unwrap();
+    assert!(html_a.status.success());
+    assert_eq!(html_a.stdout, html_b.stdout);
+}
