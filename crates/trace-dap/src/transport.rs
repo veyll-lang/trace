@@ -1,11 +1,18 @@
 use anyhow::{bail, Context, Result};
 use std::io::{BufRead, Write};
 
+/// Maximum permitted DAP `Content-Length` payload size (16 MiB).
+pub const MAX_DAP_CONTENT_LENGTH: usize = 16 * 1024 * 1024;
+
+/// Maximum permitted DAP header lines before `\r\n\r\n`.
+pub const MAX_DAP_HEADER_LINES: usize = 64;
+
 /// Read a single DAP message framed with `Content-Length: <n>\r\n\r\n<payload>`.
 /// Returns `Ok(None)` on clean EOF.
 pub fn read_dap_message<R: BufRead>(reader: &mut R) -> Result<Option<String>> {
     let mut content_length: Option<usize> = None;
     let mut line = String::new();
+    let mut header_lines = 0usize;
 
     loop {
         line.clear();
@@ -17,12 +24,21 @@ pub fn read_dap_message<R: BufRead>(reader: &mut R) -> Result<Option<String>> {
         if trimmed.is_empty() {
             break;
         }
+        header_lines += 1;
+        if header_lines > MAX_DAP_HEADER_LINES {
+            bail!("DAP header exceeds maximum line limit ({MAX_DAP_HEADER_LINES})");
+        }
         if let Some((k, v)) = trimmed.split_once(':') {
             if k.trim().eq_ignore_ascii_case("Content-Length") {
                 let len = v
                     .trim()
                     .parse::<usize>()
                     .context("Invalid Content-Length header")?;
+                if len > MAX_DAP_CONTENT_LENGTH {
+                    bail!(
+                        "DAP Content-Length {len} exceeds maximum allowed ({MAX_DAP_CONTENT_LENGTH})"
+                    );
+                }
                 content_length = Some(len);
             }
         }

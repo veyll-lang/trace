@@ -294,4 +294,19 @@ mod tests {
         assert_eq!(evals[0]["body"]["result"], json!("2"));
         assert_eq!(evals[1]["body"]["result"], json!("0"));
     }
+
+    #[test]
+    fn test_dap_oversized_payload_and_header_limit_rejected() {
+        let huge = format!("Content-Length: {}\r\n\r\n", 64 * 1024 * 1024);
+        let mut cur = Cursor::new(huge.as_bytes());
+        assert!(read_dap_message(&mut cur).is_err());
+
+        let mut flood = String::new();
+        for i in 0..80 {
+            flood.push_str(&format!("X-Extra-{i}: 1\r\n"));
+        }
+        flood.push_str("Content-Length: 2\r\n\r\n{}");
+        let mut cur2 = Cursor::new(flood.as_bytes());
+        assert!(read_dap_message(&mut cur2).is_err());
+    }
 }

@@ -60,6 +60,16 @@ fn open_in_browser(url: &str) {
 }
 
 fn route_request(session: &TraceSession, url: &str) -> Response<std::io::Cursor<Vec<u8>>> {
+    if url.len() > 8192 {
+        return with_security_headers(
+            Response::from_string("URI Too Long").with_status_code(StatusCode(414)),
+        );
+    }
+    if url.contains("..") {
+        return with_security_headers(
+            Response::from_string("Bad Request").with_status_code(StatusCode(400)),
+        );
+    }
     if url == "/" || url.starts_with("/?") {
         return html_response(INDEX_HTML);
     }
@@ -396,19 +406,37 @@ pub fn render_standalone_html(trace: &VylTrace) -> String {
     html
 }
 
+fn with_security_headers<R: std::io::Read>(mut resp: Response<R>) -> Response<R> {
+    let headers = [
+        (
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
+        ),
+        ("X-Content-Type-Options", "nosniff"),
+        ("X-Frame-Options", "DENY"),
+        ("Referrer-Policy", "no-referrer"),
+    ];
+    for (k, v) in headers {
+        if let Ok(h) = Header::from_bytes(k, v) {
+            resp.add_header(h);
+        }
+    }
+    resp
+}
+
 fn html_response(body: &str) -> Response<std::io::Cursor<Vec<u8>>> {
     let header = Header::from_bytes("Content-Type", "text/html; charset=utf-8").unwrap();
-    Response::from_string(body).with_header(header)
+    with_security_headers(Response::from_string(body).with_header(header))
 }
 
 fn svg_response(body: &str) -> Response<std::io::Cursor<Vec<u8>>> {
     let header = Header::from_bytes("Content-Type", "image/svg+xml").unwrap();
-    Response::from_string(body).with_header(header)
+    with_security_headers(Response::from_string(body).with_header(header))
 }
 
 fn json_response(body: String) -> Response<std::io::Cursor<Vec<u8>>> {
     let header = Header::from_bytes("Content-Type", "application/json; charset=utf-8").unwrap();
-    Response::from_string(body).with_header(header)
+    with_security_headers(Response::from_string(body).with_header(header))
 }
 
 fn url_decode(s: &str) -> String {
@@ -535,5 +563,39 @@ mod tests {
         let stripped = html_a.replace("http://www.w3.org/2000/svg", "");
         assert!(!stripped.contains("http://"));
         assert!(!stripped.contains("https://"));
+    }
+
+    #[test]
+    fn test_web_security_headers_and_input_guards() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("fixtures")
+            .join("ledger.vyltrace");
+        let session = TraceSession::open_file(&fixture).unwrap();
+
+        let ok = route_request(&session, "/");
+        assert_eq!(ok.status_code(), StatusCode(200));
+        let header_names: Vec<String> = ok
+            .headers()
+            .iter()
+            .map(|h| h.field.as_str().to_string())
+            .collect();
+        assert!(header_names
+            .iter()
+            .any(|n| n.eq_ignore_ascii_case("Content-Security-Policy")));
+        assert!(header_names
+            .iter()
+            .any(|n| n.eq_ignore_ascii_case("X-Content-Type-Options")));
+        assert!(header_names
+            .iter()
+            .any(|n| n.eq_ignore_ascii_case("X-Frame-Options")));
+
+        let trav = route_request(&session, "/api/../etc/passwd");
+        assert_eq!(trav.status_code(), StatusCode(400));
+
+        let long_url = format!("/api/query?q={}", "a".repeat(9000));
+        let too_long = route_request(&session, &long_url);
+        assert_eq!(too_long.status_code(), StatusCode(414));
     }
 }
