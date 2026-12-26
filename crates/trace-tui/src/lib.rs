@@ -105,4 +105,78 @@ mod tests {
         assert!(app.session.cursor().current_tick() > 0);
         app.handle_key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::NONE));
     }
+
+    #[test]
+    fn test_v050_tui_workbench_views_bookmarks_palette_and_copy() {
+        let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("fixtures")
+            .join("ledger.vyltrace");
+        let session = TraceSession::open_file(&fixture).unwrap();
+        let mut app = TuiApp::new(session);
+
+        // Theme toggle
+        let initial_theme = app.theme_mode;
+        app.handle_key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE));
+        assert_eq!(app.theme_mode, initial_theme.toggle());
+
+        // Bookmark at t=1
+        app.handle_key(KeyEvent::new(KeyCode::Char('l'), KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 1);
+        app.handle_key(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::NONE));
+        app.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE));
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.bookmarks.contains_key(&'a'));
+
+        // Step away, then jump back via 'a
+        app.handle_key(KeyEvent::new(KeyCode::Char('l'), KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 2);
+        app.handle_key(KeyEvent::new(KeyCode::Char('\''), KeyModifiers::NONE));
+        app.handle_key(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE));
+        app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(app.session.cursor().current_tick(), 1);
+
+        // Snapshot copy JSON & Markdown
+        app.handle_key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE));
+        assert!(app
+            .last_clipboard
+            .as_deref()
+            .unwrap()
+            .contains("\"tick\": 1"));
+        app.handle_key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::NONE));
+        assert!(app
+            .last_clipboard
+            .as_deref()
+            .unwrap()
+            .contains("### Timeline"));
+
+        // Command palette switch to diff & matrix & render all 3 views
+        let backend = TestBackend::new(110, 32);
+        let mut terminal = Terminal::new(backend).unwrap();
+        for cmd in [":diff", ":matrix", ":state"] {
+            app.handle_key(KeyEvent::new(KeyCode::Char(':'), KeyModifiers::NONE));
+            for ch in cmd.chars() {
+                app.handle_key(KeyEvent::new(KeyCode::Char(ch), KeyModifiers::NONE));
+            }
+            app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+            terminal.draw(|f| ui::render(f, &app)).unwrap();
+        }
+
+        // Composite tree flatten & expand
+        let mut fields = std::collections::BTreeMap::new();
+        fields.insert("Inner".to_string(), trace_core::StateValue::Int(7));
+        let mut root_map = std::collections::BTreeMap::new();
+        root_map.insert(
+            "Acct".to_string(),
+            trace_core::StateValue::Struct {
+                name: "Acct".to_string(),
+                fields,
+            },
+        );
+        let mut expanded = std::collections::BTreeSet::new();
+        assert_eq!(app::flatten_state_tree(&root_map, &expanded).len(), 1);
+        expanded.insert("Acct".to_string());
+        assert_eq!(app::flatten_state_tree(&root_map, &expanded).len(), 2);
+    }
 }
