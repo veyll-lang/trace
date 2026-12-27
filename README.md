@@ -18,7 +18,7 @@
 
 <br><br>
 
-[Contracts & LTS](docs/CONTRACTS_V1.md) · [Operators Guide](docs/MIGRATION_AND_OPERATORS.md) · [Index Spec](spec/VylTraceIndexSpec.md) · [Security Audit](docs/SECURITY_AUDIT.md) · [WCAG Audit](docs/WCAG_AUDIT.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+[Contracts & LTS](docs/CONTRACTS_V1.md) · [Operators Guide](docs/MIGRATION_AND_OPERATORS.md) · [Index Spec](spec/VylTraceIndexSpec.md) · [Security Audit](docs/SECURITY_AUDIT.md) · [WCAG Audit](docs/WCAG_AUDIT.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -39,6 +39,15 @@ Conventional debuggers are built for linear, destructive execution—once you st
 | **Causality & What-If Slicing** | Backward temporal slice + counterfactual parameter re-evaluation | Pinpoint exact contributing ticks, witness expressions, and minimal counterfactual fixes. |
 | **Cryptographic Integrity** | BLAKE3 Merkle trees + canonical IEEE-754 float normalization | Verify `.vyltrace` v1.0.0 (and legacy `0.3`/`0.3.0`), `.vyltrace.zst`, portable `.vylproof`, and `AuditReceipt`s identically on Linux & Windows. |
 | **Multi-Frontend Engine** | Single deterministic Rust core (`trace-core`) | Powers headless CLI (`veyl-trace`), Ratatui TUI, DAP (`veyl-trace-dap`), and offline Web Inspector (`veyl-trace serve`). |
+
+---
+
+## Supported File Formats
+
+- <img src="./assets/icons/veyll-vyltrace-icon.svg" width="16" align="absmiddle"> **`.vyltrace` / `.vyltrace.zst`** — Portable BLAKE3-verified temporal execution & replay bundle.
+- <img src="./assets/icons/veyll-vylidx-icon.svg" width="16" align="absmiddle"> **`.vyltrace.idx`** — Binary $O(\log T)$ checkpoint seek index (`VYLIDX01`).
+- <img src="./assets/icons/veyll-vylproof-icon.svg" width="16" align="absmiddle"> **`.vylproof`** — Standalone `MerkleProof` inclusion attestation (`veyl-trace prove`).
+- <img src="./assets/icons/veyll-vyl-icon.svg" width="16" align="absmiddle"> **`.vyl`** — Veyll temporal source module for live `veyl-trace tui` / DAP source-span mapping.
 
 ---
 
@@ -179,7 +188,7 @@ trace/
 
 ## License
 
-Dual-licensed under **MIT** OR **Apache-2.0**.
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 
 <p align="center">
   <picture>
