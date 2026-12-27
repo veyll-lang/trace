@@ -228,8 +228,9 @@
     .rail-item {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      padding: 7px 9px;
+      gap: 4px;
+      padding: 8px 10px;
+      min-height: 48px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-surface);
       cursor: pointer;
@@ -254,7 +255,7 @@
     }
     .rail-sub {
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 11px;
       color: var(--text-secondary);
       white-space: nowrap;
       overflow: hidden;
@@ -300,7 +301,8 @@
       flex-shrink: 0;
     }
     .scrubber-bar {
-      padding: 8px 10px;
+      padding: 8px 12px;
+      gap: 8px;
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
     }
@@ -315,7 +317,7 @@
     .dag-shell {
       position: relative;
       flex: 1 1 0;
-      min-height: 220px;
+      min-height: 360px;
       display: flex;
       flex-direction: column;
       border: 1px solid var(--border-hairline);
@@ -539,8 +541,6 @@
       <img src="/assets/veyll-trace.svg" width="24" height="24" alt="Veyll Trace" />
       <span>VEYLL TRACE</span>
       <span class="tagline">Rewind the timeline.</span>
-      <span id="sourceLabel" class="badge">loading...</span>
-      <span id="merkleBadge" class="badge" aria-live="polite">...</span>
     </div>
     <div class="controls">
       <input id="queryInput" aria-label="Temporal query expression" placeholder="Query (e.g. where Balance < 1000)" onkeydown="if(event.key==='Enter')runQuery()" />
@@ -817,16 +817,6 @@
           const hRes = await fetch('/api/heatmap');
           HEATMAP = await hRes.json();
         } catch (_) {}
-      }
-
-      document.getElementById('sourceLabel').textContent = `${DATA.trace.source_file} (v${DATA.verification.schema_version})`;
-      const badge = document.getElementById('merkleBadge');
-      if (DATA.verification.valid) {
-        badge.className = 'badge ok';
-        badge.textContent = `● VERIFIED (${DATA.verification.verified_ticks} ticks)`;
-      } else {
-        badge.className = 'badge err';
-        badge.textContent = `✕ TAMPERED (${DATA.verification.mismatches.length})`;
       }
 
       updateTelemetry();
@@ -1512,11 +1502,14 @@
       simStrip.innerHTML = '';
 
       if (!window.__EMBEDDED_TRACE__) {
+        summary.className = 'callout';
+        summary.textContent = 'Running explain…';
         try {
           const params = new URLSearchParams({ timeline: String(tlId) });
           if (whatIf) params.set('what_if', whatIf);
           if (constraint) params.set('constraint', constraint);
           const res = await fetch('/api/explain?' + params.toString());
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const rep = await res.json();
           if (rep.error) {
             summary.className = 'callout pruned';
